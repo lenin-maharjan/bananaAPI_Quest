@@ -1135,3 +1135,60 @@ body.no-scanlines {
 .hidden {
   display: none !important;
 }
+
+/* ==================================================== */
+/* NON-TECHNICAL USER TOAST NOTIFICATIONS               */
+/* ==================================================== */
+.arcade-toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.arcade-toast {
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 0.6rem;
+  line-height: 1.5;
+  padding: 14px 18px;
+  border-radius: 6px;
+  background: rgba(9, 12, 20, 0.96);
+  color: #f8fafc;
+  border: 2px solid var(--arcade-cyan);
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.4);
+  animation: toastSlideIn 0.25s ease-out;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.arcade-toast-info {
+  border-color: var(--arcade-cyan);
+  color: var(--arcade-cyan);
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+}
+
+.arcade-toast-warning {
+  border-color: var(--arcade-yellow);
+  color: var(--arcade-yellow);
+  box-shadow: 0 0 18px rgba(255, 230, 0, 0.45);
+}
+
+.arcade-toast-error {
+  border-color: var(--arcade-red);
+  color: var(--arcade-red);
+  box-shadow: 0 0 18px rgba(255, 49, 49, 0.5);
+}
+
+.arcade-toast-hide {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}

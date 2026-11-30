@@ -22,6 +22,12 @@ import * as gameState from './gameState.js';
 import { emitEvent, onEvent } from './eventBus.js';
 
 const on = (el, evt, fn) => el && el.addEventListener(evt, fn);
+let lastApiSource = null;
+
+function notifyApiModeToast(isOffline) {
+  lastApiSource = isOffline ? 'FALLBACK_CACHE' : 'LIVE_MARCCONRAD';
+  ui.showToast(isOffline ? 'OFFLINE CACHE ENGAGED — PLAYING LOCAL BACKUP' : 'CONNECTED TO LIVE BANANA API', isOffline ? 'warning' : 'info');
+}
 
 // --- Settings & UI Synchronization ---
 function syncSettingsUI() {
@@ -32,24 +38,13 @@ function syncSettingsUI() {
   ui.applySettingsToUI(cur, !cur.sfxEnabled, cur.simulateOutage);
 }
 
-function initSettings() {
-  settings.loadSavedSettings();
-  syncSettingsUI();
-}
-
-function toggleSfx() {
-  const sfx = settings.toggleSfxEnabled();
-  settings.saveSettingsToStorage();
-  syncSettingsUI();
-  return sfx;
-}
+const initSettings = () => { settings.loadSavedSettings(); syncSettingsUI(); };
+const toggleSfx = () => { const sfx = settings.toggleSfxEnabled(); settings.saveSettingsToStorage(); syncSettingsUI(); return sfx; };
 
 // --- Leaderboard & Session Management ---
 async function refreshLeaderboard() {
-  try {
-    const data = await api.fetchLeaderboard();
-    if (data.success) ui.renderLeaderboard(data.leaderboard);
-  } catch (err) { console.error('Failed to fetch leaderboard:', err); }
+  try { const data = await api.fetchLeaderboard(); if (data.success) ui.renderLeaderboard(data.leaderboard); }
+  catch (err) { console.error('Failed to fetch leaderboard:', err); }
 }
 
 async function checkExistingSession() {
@@ -71,16 +66,8 @@ async function performLogout() {
 async function startArcadeRun(mode) {
   const difficulty = settings.getTimerDifficulty();
   gameState.resetRunState(difficulty);
-  try {
-    await api.startGame(difficulty);
-  } catch (err) {
-    console.error('Failed to initialize server run state:', err);
-  }
-  emitEvent('game-start', {
-    mode,
-    player: ui.dashUserSpan ? ui.dashUserSpan.textContent : 'PLAYER_1',
-    timestamp: Date.now()
-  });
+  try { await api.startGame(difficulty); } catch (err) { console.error('Failed to initialize server run state:', err); }
+  emitEvent('game-start', { mode, player: ui.dashUserSpan?.textContent || 'PLAYER_1', timestamp: Date.now() });
   loadPuzzle();
 }
 
@@ -211,7 +198,11 @@ onEvent('puzzle-loaded', (e) => {
   ui.guessInput.focus();
   ui.timerDisplay?.classList.remove('panic-pulse');
   startRoundTimer();
-  ui.updateApiStatusPill(e.detail.source, settings.isSimulateOutage());
+  const source = e.detail.source || 'LIVE_MARCCONRAD';
+  if (source === 'FALLBACK_CACHE' && lastApiSource !== 'FALLBACK_CACHE') notifyApiModeToast(true);
+  else if (source !== 'FALLBACK_CACHE' && lastApiSource === 'FALLBACK_CACHE') notifyApiModeToast(false);
+  else lastApiSource = source;
+  ui.updateApiStatusPill(source, settings.isSimulateOutage());
 });
 
 onEvent('guess-evaluated', (e) => (e.detail.correct ? handleCorrectGuess : handleIncorrectGuess)(e.detail));
@@ -250,7 +241,7 @@ onEvent('score-saved', (e) => {
 
 // --- DOM Event Wiring ---
 on(ui.sfxToggleBtn, 'click', () => { if (toggleSfx()) audio.playArcadeSound('coin'); });
-on(ui.apiStatusPill, 'click', () => { gameState.clearAutoAdvance(); settings.toggleSimulateOutage(); settings.saveSettingsToStorage(); syncSettingsUI(); audio.playArcadeSound('click'); loadPuzzle(); });
+on(ui.apiStatusPill, 'click', () => { gameState.clearAutoAdvance(); const outage = settings.toggleSimulateOutage(); settings.saveSettingsToStorage(); syncSettingsUI(); audio.playArcadeSound('click'); notifyApiModeToast(outage); loadPuzzle(); });
 on(ui.settingsBtn, 'click', () => { audio.playArcadeSound('click'); syncSettingsUI(); ui.showSettingsModal(); });
 on(ui.settingsCloseX, 'click', () => { audio.playArcadeSound('click'); ui.hideSettingsModal(); });
 on(ui.settingsModal, 'click', (e) => e.target === ui.settingsModal && (audio.playArcadeSound('click'), ui.hideSettingsModal()));
@@ -260,7 +251,7 @@ on(ui.settingVolumeSlider, 'change', () => audio.playArcadeSound('click'));
 on(ui.settingDifficultySelect, 'change', (e) => { settings.updateSetting('timerDifficulty', +e.target.value); audio.playArcadeSound('click'); });
 on(ui.settingCrtToggle, 'click', () => { settings.toggleCrtEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
 on(ui.settingVfxToggle, 'click', () => { settings.toggleVfxEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
-on(ui.settingApiToggle, 'click', () => { gameState.clearAutoAdvance(); settings.toggleSimulateOutage(); syncSettingsUI(); audio.playArcadeSound('click'); if (ui.gameSection && !ui.gameSection.classList.contains('hidden')) loadPuzzle(); });
+on(ui.settingApiToggle, 'click', () => { gameState.clearAutoAdvance(); const outage = settings.toggleSimulateOutage(); syncSettingsUI(); audio.playArcadeSound('click'); notifyApiModeToast(outage); if (ui.gameSection && !ui.gameSection.classList.contains('hidden')) loadPuzzle(); });
 on(ui.settingsSaveBtn, 'click', () => { settings.saveSettingsToStorage(); ui.hideSettingsModal(); audio.playArcadeSound('coin'); });
 
 on(ui.modalRetryBtn, 'click', () => { audio.playArcadeSound('coin'); ui.hideGameOverModal(); startArcadeRun('ARCADE_RETRY'); });
@@ -332,6 +323,7 @@ on(ui.submitGuessBtn, 'click', async () => {
     emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res });
   } catch (err) {
     console.error('Answer check error:', err);
+    ui.showToast('CONNECTION INTERRUPTED — PLEASE RETRY', 'error');
     ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
   } finally { gameState.setIsSubmitting(false); }
 });

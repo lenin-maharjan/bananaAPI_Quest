@@ -348,3 +348,34 @@ export function hideSettingsModal() {
     settingsModal.classList.add('hidden');
   }
 }
+
+/**
+ * Displays an auto-dismissing arcade toast banner without exposing internal logs.
+ * @param {string} message
+ * @param {'info'|'warning'|'error'} [variant='info']
+ */
+export function showToast(message, variant = 'info') {
+  let container = document.getElementById('arcade-toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'arcade-toast-container';
+    container.className = 'arcade-toast-container';
+    document.body.appendChild(container);
+  }
+
+  const allowedVariants = ['info', 'warning', 'error'];
+  const safeVariant = allowedVariants.includes(variant) ? variant : 'info';
+
+  const toast = document.createElement('div');
+  toast.className = `arcade-toast arcade-toast-${safeVariant}`;
+  toast.setAttribute('role', 'status');
+  toast.textContent = message;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('arcade-toast-hide');
+    setTimeout(() => {
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    }, 300);
+  }, 3200);
+}
