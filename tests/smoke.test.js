@@ -119,7 +119,8 @@ async function runSmokeTests() {
       assert.strictEqual(indexRes.headers.get('set-cookie'), null, 'Unauthenticated GET must not emit Set-Cookie');
       const htmlText = await indexRes.text();
       assert(htmlText.includes('BANANA QUEST'), 'Expected index.html to contain BANANA QUEST');
-      pass('Static /index.html includes hardened security headers and avoids issuing unauthenticated cookies');
+      assert(htmlText.includes('id="home-difficulty-selector"'), 'Expected index.html to contain home-difficulty-selector');
+      pass('Static /index.html includes hardened security headers, avoids unauthenticated cookies, and renders home difficulty selector');
     } catch (err) {
       fail('Static HTML & security headers', err);
     }

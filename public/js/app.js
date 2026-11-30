@@ -254,7 +254,15 @@ on(ui.settingsModal, 'click', (e) => e.target === ui.settingsModal && (audio.pla
 on(ui.settingSfxToggle, 'click', () => { toggleSfx(); audio.playArcadeSound('click'); });
 on(ui.settingVolumeSlider, 'input', (e) => { settings.updateSetting('volume', +e.target.value); audio.setAudioVolume(+e.target.value); syncSettingsUI(); });
 on(ui.settingVolumeSlider, 'change', () => audio.playArcadeSound('click'));
-on(ui.settingDifficultySelect, 'change', (e) => { settings.updateSetting('timerDifficulty', +e.target.value); audio.playArcadeSound('click'); });
+on(ui.settingDifficultySelect, 'change', (e) => { settings.updateSetting('timerDifficulty', +e.target.value); syncSettingsUI(); audio.playArcadeSound('click'); });
+ui.homeDifficultyBtns?.forEach((btn) => on(btn, 'click', () => {
+  const diff = parseInt(btn.dataset.difficulty, 10);
+  settings.updateSetting('timerDifficulty', diff);
+  settings.saveSettingsToStorage();
+  syncSettingsUI();
+  audio.playArcadeSound('click');
+  emitEvent('settings-updated', { timerDifficulty: diff });
+}));
 on(ui.settingCrtToggle, 'click', () => { settings.toggleCrtEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
 on(ui.settingVfxToggle, 'click', () => { settings.toggleVfxEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
 on(ui.settingApiToggle, 'click', () => { gameState.clearAutoAdvance(); const outage = settings.toggleSimulateOutage(); syncSettingsUI(); audio.playArcadeSound('click'); notifyApiModeToast(outage); if (ui.gameSection && !ui.gameSection.classList.contains('hidden')) loadPuzzle(); });

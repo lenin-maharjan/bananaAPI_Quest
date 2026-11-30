@@ -32,6 +32,7 @@ export const marqueeHigh = document.getElementById('marquee-high');
 
 // Cache dashboard elements
 export const dashUserSpan = document.getElementById('dash-user');
+export const homeDifficultyBtns = document.querySelectorAll('.diff-pill-btn');
 export const startGameBtn = document.getElementById('start-game-btn');
 export const dashLogoutBtn = document.getElementById('dash-logout-btn');
 export const leaderboardList = document.getElementById('leaderboard-list');
@@ -300,9 +301,16 @@ export function applySettingsToUI(settings, isMuted, simulateOutage) {
   if (settingVolumeSlider) settingVolumeSlider.value = settings.volume;
   if (settingVolumeVal) settingVolumeVal.textContent = settings.volume + '%';
 
-  // 3. Timer Difficulty
+  // 3. Timer Difficulty (Two-way sync: Settings select + Home panel pills)
   if (settingDifficultySelect) {
     settingDifficultySelect.value = String(settings.timerDifficulty);
+  }
+  if (homeDifficultyBtns && homeDifficultyBtns.length > 0) {
+    homeDifficultyBtns.forEach((btn) => {
+      const isActive = Number(btn.dataset.difficulty) === Number(settings.timerDifficulty);
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
   }
 
   // 4. CRT Scanlines
