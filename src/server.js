@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Server architecture, middleware pipeline, and modular routing designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All code manually reviewed, debugged, and verified by the Author.
 //
 // External References & Documentation:
@@ -32,26 +32,49 @@ const bananaRoutes = require('./routes/bananaRoutes');
 // Create the main Express application instance
 const app = express();
 
-// Define server port
-const PORT = 3000;
+// Define server port from environment or default to 3000
+const PORT = Number(process.env.PORT) || 3000;
+
+// Load cryptographic session secret from environment with safe development-only fallback
+const DEV_FALLBACK_SECRET = 'dev-only-banana-quest-fallback-secret-change-in-prod';
+const SESSION_SECRET = process.env.SESSION_SECRET || DEV_FALLBACK_SECRET;
+if (!process.env.SESSION_SECRET && process.env.NODE_ENV !== 'test') {
+  console.warn(
+    '⚠️  SECURITY WARNING: SESSION_SECRET environment variable is missing. Using development-only fallback secret.'
+  );
+}
+
+// Middleware: Set HTTP security headers to mitigate MIME sniffing, clickjacking, and referrer leakage
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 
 // Middleware: Parse incoming JSON request payloads
 app.use(express.json());
 
-// Middleware: Configure Virtual Identity session cookies
+// Middleware: Configure hardened Virtual Identity session cookies
 app.use(session({
   // Cryptographic secret key used to sign session cookies
-  secret: 'banana-quest-secret-key-123',
+  secret: SESSION_SECRET,
   // Do not resave unmodified sessions
   resave: false,
-  // Save uninitialized sessions
-  saveUninitialized: true,
-  // Configure browser cookie options
+  // Prevent issuing empty session cookies to unauthenticated visitors
+  saveUninitialized: false,
+  // Reset cookie expiration window on active authenticated requests (sliding 10-minute timeout)
+  rolling: true,
+  // Configure hardened browser cookie options
   cookie: {
     // Session expiration after 10 minutes of inactivity
     maxAge: 600000,
-    // Protect against Cross-Site Scripting (XSS)
-    httpOnly: true
+    // Protect against Cross-Site Scripting (XSS) cookie theft
+    httpOnly: true,
+    // Protect against Cross-Site Request Forgery (CSRF) on cross-site requests
+    sameSite: 'lax',
+    // Enforce HTTPS-only cookies in production deployments
+    secure: process.env.NODE_ENV === 'production'
   }
 }));
 

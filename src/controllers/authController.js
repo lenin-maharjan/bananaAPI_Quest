@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Authentication workflows, session binding, and credential security designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All cryptographic flows and security policies verified by the Author.
 //
 // External References & Documentation:
@@ -100,18 +100,33 @@ exports.login = (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid username or password' });
     }
 
-    // Bind authenticated username to server-side session tied to cookie ID
-    req.session.username = user.username;
+    // Prevent Session Fixation by regenerating the session ID upon successful authentication
+    req.session.regenerate((regenErr) => {
+      if (regenErr) {
+        console.error('Session regeneration failed:', regenErr);
+        return res.status(500).json({ success: false, message: 'Session initialization failed' });
+      }
 
-    // Return success response confirming Virtual Identity is established
-    return res.json({ success: true, message: 'Login successful!', username: user.username });
+      // Bind authenticated username to server-side session tied to new cookie ID
+      req.session.username = user.username;
+
+      // Explicitly persist regenerated session before returning JSON response
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          console.error('Session save failed:', saveErr);
+          return res.status(500).json({ success: false, message: 'Session persistence failed' });
+        }
+
+        return res.json({ success: true, message: 'Login successful!', username: user.username });
+      });
+    });
   });
 };
 
 // Controller method to inspect current virtual identity session status
 exports.checkSession = (req, res) => {
   // Check if session contains an authenticated username
-  if (req.session.username) {
+  if (req.session && req.session.username) {
     // Return active logged-in state and current username
     return res.json({ loggedIn: true, username: req.session.username });
   }
@@ -123,9 +138,16 @@ exports.checkSession = (req, res) => {
 exports.logout = (req, res) => {
   // Destroy session data in server-side session store
   req.session.destroy((err) => {
-    // Clear session cookie from client browser
-    res.clearCookie('connect.sid');
+    // Clear session cookie from client browser using matching security flags
+    res.clearCookie('connect.sid', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production'
+    });
+    if (err) {
+      return res.status(500).json({ success: false, message: 'Failed to terminate session' });
+    }
     // Return confirmation of session termination
-    res.json({ success: true, message: 'Logged out successfully' });
+    return res.json({ success: true, message: 'Logged out successfully' });
   });
 };

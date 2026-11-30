@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - UI state transitions, DOM manipulation methods, and screen effects designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All DOM bindings and view switching logic verified by the Author.
 //
 // External References & Documentation:
@@ -219,26 +219,46 @@ export function setPuzzleLoading(isLoading) {
 export function renderLeaderboard(leaderboard) {
   if (!leaderboardList) return;
 
+  // Clear existing nodes safely without HTML parsing
+  leaderboardList.replaceChildren();
+
   if (leaderboard && leaderboard.length > 0) {
     const topScore = leaderboard[0].high_score || leaderboard[0].best_score || 0;
     if (marqueeHigh) {
       marqueeHigh.textContent = String(topScore).padStart(4, '0');
     }
 
-    leaderboardList.innerHTML = leaderboard.map((entry, index) => {
+    leaderboard.forEach((entry, index) => {
       const rankBadge = index === 0 ? '🥇 #1' : index === 1 ? '🥈 #2' : index === 2 ? '🥉 #3' : `#${index + 1}`;
       const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : 'rank-default';
       const score = entry.high_score || entry.best_score || 0;
-      return `
-        <div class="leaderboard-row">
-          <span class="${rankClass}">${rankBadge}</span>
-          <span class="${rankClass}">${entry.username}</span>
-          <span class="score-gold">${String(score).padStart(4, '0')} PTS</span>
-        </div>
-      `;
-    }).join('');
+
+      const row = document.createElement('div');
+      row.className = 'leaderboard-row';
+
+      const rankSpan = document.createElement('span');
+      rankSpan.className = rankClass;
+      rankSpan.textContent = rankBadge;
+
+      const usernameSpan = document.createElement('span');
+      usernameSpan.className = rankClass;
+      usernameSpan.textContent = entry.username;
+
+      const scoreSpan = document.createElement('span');
+      scoreSpan.className = 'score-gold';
+      scoreSpan.textContent = `${String(score).padStart(4, '0')} PTS`;
+
+      row.append(rankSpan, usernameSpan, scoreSpan);
+      leaderboardList.appendChild(row);
+    });
   } else {
-    leaderboardList.innerHTML = '<div style="text-align: center; color: #64748b; font-size: 0.65rem; padding: 14px;">NO HIGH SCORES RECORDED YET — PLAY TO CLAIM #1!</div>';
+    const emptyMsg = document.createElement('div');
+    emptyMsg.style.textAlign = 'center';
+    emptyMsg.style.color = '#64748b';
+    emptyMsg.style.fontSize = '0.65rem';
+    emptyMsg.style.padding = '14px';
+    emptyMsg.textContent = 'NO HIGH SCORES RECORDED YET — PLAY TO CLAIM #1!';
+    leaderboardList.appendChild(emptyMsg);
   }
 }
 
