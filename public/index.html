@@ -86,7 +86,7 @@
           <label for="password">&gt; SECURITY KEY / PASSWORD:</label>
           <div class="password-input-wrapper">
             <input type="password" id="password" placeholder="8+ chars (letters &amp; numbers)" autocomplete="current-password">
-            <button type="button" id="toggle-password-btn" class="password-toggle-btn" title="Toggle password visibility">👁️</button>
+            <button type="button" id="toggle-password-btn" class="password-toggle-btn" title="Toggle password visibility" aria-label="Toggle password visibility">👁️</button>
           </div>
         </div>
 
@@ -189,7 +189,7 @@
             <p class="subtitle" style="margin-bottom: 0;">AGENT: <span id="current-user" class="badge-user"></span></p>
           </div>
           <button id="api-status-pill" class="api-status-pill api-live" type="button" title="Click or press 'F' key to toggle simulated API outage">
-            [ 🟢 ONLINE // API ACTIVE ]
+            [ 🟢 ONLINE // LIVE ]
           </button>
         </div>
 
@@ -299,7 +299,7 @@
         <h2 style="color: var(--arcade-yellow); font-size: 0.95rem; letter-spacing: 1.5px; margin: 0;">
           ⚙️ SYSTEM DIP SWITCHES // CONFIG
         </h2>
-        <button id="settings-close-x" class="settings-close-x" type="button" title="Close Settings">&times;</button>
+        <button id="settings-close-x" class="settings-close-x" type="button" title="Close Settings" aria-label="Close Settings">&times;</button>
       </div>
       <p style="font-size: 0.65rem; color: #94a3b8; margin-top: 6px; margin-bottom: 18px; letter-spacing: 1px;">
         PERSISTENT HARDWARE PREFERENCES (LOCALSTORAGE)

@@ -2,10 +2,10 @@
 <!-- Provide a clear, high-level summary of the architectural changes, refactors, or new features in this PR. -->
 
 ### Core Themes Addressed:
-- [ ] **Theme 1: Modularity & Architecture** (MVC decoupling, single-responsibility ES6 modules, clean repo hygiene)
-- [ ] **Theme 2: Interoperability** (REST proxy, pre-fetch queue, offline fallback bank, failover resilience)
-- [ ] **Theme 3: Event-Driven Programming** (DOM CustomEvent Pub/Sub, Web Audio API synthesizer, reactive UI)
-- [ ] **Theme 4: Virtual Identity** (Stateful session cookies, bcrypt password hashing, SQLite persistence)
+- [ ] **Theme 1: Modularity & Version Control** (MVC decoupling, single-responsibility ES6 modules, clean repo hygiene)
+- [ ] **Theme 2: Event-Driven Programming** (Isolated `EventTarget` Pub/Sub, Web Audio API synthesizer, reactive UI)
+- [ ] **Theme 3: Interoperability** (HTTPS/JSON REST proxy, pre-fetch queue, local offline fallback bank, failover resilience)
+- [ ] **Theme 4: Virtual Identity & Security** (Stateful HMAC session cookies, bcrypt hashing, SQLite persistence, anti-cheat scoring)
 
 ---
 
@@ -14,13 +14,13 @@
 ### 1. Modularity & Repository Hygiene
 - [ ] All code is divided into single-responsibility modules (`< 350` lines per orchestrator).
 - [ ] No dead code, obsolete debug consoles, or stray scratch files (`.DS_Store`, `lenin.md`, `lemon.md`).
-- [ ] `.gitignore` properly excludes `node_modules/`, `*.sqlite`, `.env`, and test artifacts.
+- [ ] `.gitignore` properly excludes `node_modules/`, `*.sqlite`, `.env`, and test/archive artifacts.
 
 ### 2. Security & Virtual Identity Access Control
-- [ ] Protected endpoints (`/api/puzzle`, `/api/score`, `/api/leaderboard`) enforce `requireAuth` middleware (HTTP 401).
+- [ ] Protected endpoints (`/api/game/start`, `/api/puzzle`, `/api/check-answer`, `/api/score`, `/api/leaderboard`) enforce `requireAuth` middleware (HTTP 401).
 - [ ] Passwords hashed with one-way cryptographic salt (`bcrypt.hash` / `bcrypt.compare`).
 - [ ] SQL queries use parameterized bindings (`?`) to prevent SQL injection vulnerabilities.
-- [ ] Session cookie configured with `httpOnly: true` and appropriate `maxAge`.
+- [ ] Session cookie configured with `httpOnly: true`, `sameSite: 'lax'`, and appropriate `maxAge`.
 
 ### 3. Automated Testing & Verification
 - [ ] Automated smoke test suite executes and passes (`npm test`).

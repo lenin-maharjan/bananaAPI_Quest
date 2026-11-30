@@ -3,7 +3,7 @@
 **Author:** Lenin Maharjan  
 **Student ID:** 2425736  
 **Module:** CIS046-3 Software for Enterprise  
-**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.3.0`)  
+**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.4.0+`)  
 
 ---
 
@@ -14,7 +14,16 @@
 1. **Theme 1: Modularity & Version Control** — Strict separation of concerns across a clean backend Model-View-Controller (MVC) architecture, decoupled frontend ES6 modules (`api`, `audio`, `eventBus`, `gameState`, `settings`, `ui`, `app`), automated CI-ready smoke testing, and Git Flow `--no-ff` milestone tagging.
 2. **Theme 2: Event-Driven Architecture (`v1.3.0`)** — Isolated domain `EventTarget` Pub/Sub bus (`public/js/eventBus.js`) decoupled from global `window`, clean non-technical arcade toast notifications (`showToast`), procedural Web Audio synthesis, and opt-in `?debug=true` console telemetry.
 3. **Theme 3: Interoperability & Fault-Tolerance (`v1.2.0`)** — Resilient proxy integration with Marc Conrad's Banana REST API (`2500ms` abort timeout), a producer-consumer pre-fetch queue, 12 locally cached PNG fallback puzzles (`public/assets/fallback/puzzle_0.png`–`puzzle_11.png`), and graceful system monospace CSS font fallbacks (`'Courier New', monospace`, `'Consolas'`).
-4. **Theme 4: Virtual Identity & Security Hardening (`v1.1.0`)** — Stateful session cookies (`connect.sid`) with fixation regeneration (`req.session.regenerate`), salted `bcrypt` password hashing, strict credential validation, Stored XSS elimination, security headers, and server-authoritative score integrity.
+4. **Theme 4: Virtual Identity & Security Hardening (`v1.1.0` & Lifecycle Hardening)** — Stateful session cookies (`connect.sid`) with fixation regeneration (`req.session.regenerate`), salted `bcrypt` password hashing, strict credential validation, Stored XSS elimination, security headers, and server-authoritative lives/timeout/score integrity.
+
+---
+
+## 🎨 UI/UX & Accessibility Polish (`v1.4.0+`)
+
+- **One-Click Home Difficulty Selector**: Tactile `EASY · 60S`, `NORMAL · 45S`, and `HARD · 20S` buttons directly inside `#dashboard-section` in strict two-way sync with the Settings DIP Switch `<select>` and `localStorage`.
+- **Visual Timer Progress Bar & Zero-CLS Puzzle Frame**: Color-shifting countdown drain bar (`#timer-bar-fill`: green -> yellow -> pulsing red) above a fixed `min-height: 220px` monitor frame with `DECODING PUZZLE...` state.
+- **Single-Screen Fit & Controls Legend**: `@media (max-height: 820px)` rules plus footer `[0-9] INSTANT GUESS • [F] TOGGLE API FAILOVER • [ESC] CLOSE MODAL`.
+- **Graceful HTTP 401 Session Expiry & Reduced Motion**: Protected fetches emit `auth-expired` to return safely to Login with an arcade toast, while `@media (prefers-reduced-motion: reduce)` and `aria-live` / `aria-label` tags support assistive preferences.
 
 ---
 
@@ -140,7 +149,9 @@ All features and audits follow Git Flow branching, Conventional Commits, and non
 | `v1.0.0` | Frontend state modularization (`settings.js`, `gameState.js`), smoke tests, PR template & docs |
 | `v1.1.0` | Theme 4 Virtual Identity hardening (XSS fix, session rotation, anti-spoofing, replay block, `:memory:` DB) |
 | `v1.2.0` | Theme 3 true offline interoperability (12 localized PNG fallback puzzles, CSS monospace fallbacks) |
-| `v1.3.0` | Theme 2 isolated `EventTarget` Pub/Sub bus (`eventBus.js`), opt-in `?debug=true` telemetry, arcade toast UX & final submission package |
+| `v1.3.0` | Theme 2 isolated `EventTarget` Pub/Sub bus (`eventBus.js`), opt-in `?debug=true` telemetry, arcade toast UX & release packaging |
+| `v1.4.0` | UI polish: visual timer drain bar, anti-CLS puzzle frame, HTTP `401` expiry recovery & ARIA / reduced-motion accessibility |
+| `main` (`HEAD`) | Home-panel tactile difficulty selector (`7340dcf`) + server-side lives/timeout guards, pool resilience & navigation race fixes |
 
 ---
 

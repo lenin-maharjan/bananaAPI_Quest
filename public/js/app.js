@@ -55,10 +55,22 @@ async function checkExistingSession() {
   } catch { ui.switchView('login'); }
 }
 
+function stopActiveRound() { gameState.clearAutoAdvance(); gameState.stopTimerInterval(); ui.timerDisplay?.classList.remove('panic-pulse'); }
+
+function toggleOutageMode(onlyIfInGame = false) {
+  gameState.clearAutoAdvance();
+  const outage = settings.toggleSimulateOutage();
+  settings.saveSettingsToStorage();
+  syncSettingsUI();
+  audio.playArcadeSound('click');
+  notifyApiModeToast(outage);
+  if (!onlyIfInGame || (ui.gameSection && !ui.gameSection.classList.contains('hidden'))) loadPuzzle();
+}
+
 async function performLogout() {
   audio.playArcadeSound('click');
   try { await api.logout(); } catch (err) { console.error('Logout error:', err); }
-  gameState.stopTimerInterval();
+  stopActiveRound();
   emitEvent('auth-logout', { status: 'SESSION_DESTROYED' });
 }
 
@@ -66,14 +78,20 @@ async function performLogout() {
 async function startArcadeRun(mode) {
   const difficulty = settings.getTimerDifficulty();
   gameState.resetRunState(difficulty);
-  try { await api.startGame(difficulty); } catch (err) { console.error('Failed to initialize server run state:', err); }
+  try { await api.startGame(difficulty); } catch (err) {
+    if (err?.isAuthExpired) return;
+    console.error('Failed to initialize server run state:', err);
+    ui.showToast('SERVER ERROR STARTING RUN — PLEASE RETRY', 'error');
+    ui.switchView('dashboard');
+    return;
+  }
   emitEvent('game-start', { mode, player: ui.dashUserSpan?.textContent || 'PLAYER_1', timestamp: Date.now() });
   loadPuzzle();
 }
 
 function startRoundTimer() {
   const maxSeconds = settings.getTimerDifficulty();
-  ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
+  ui.setGuessControlsDisabled(false);
   ui.updateTimerDisplay(maxSeconds, false, maxSeconds);
   gameState.startTimerInterval(
     maxSeconds,
@@ -88,20 +106,15 @@ async function loadPuzzle() {
   gameState.setIsLoading(true);
   ui.setPuzzleLoading(true);
   const outage = settings.isSimulateOutage();
-  ui.messageBox.style.color = 'var(--arcade-cyan)';
-  ui.messageBox.textContent = outage ? 'SIMULATING OUTAGE: ENGAGING BACKUP CACHE...' : 'FETCHING PUZZLE FROM FAST BUFFER...';
+  ui.setGameMessage(outage ? 'SIMULATING OUTAGE: ENGAGING BACKUP CACHE...' : 'FETCHING PUZZLE FROM FAST BUFFER...', 'var(--arcade-cyan)');
 
   try {
     const data = await api.fetchPuzzle(outage);
     if (data.nextQuestionHint) new Image().src = data.nextQuestionHint;
-    emitEvent('puzzle-loaded', {
-      imageUrl: data.question,
-      source: data.source || 'LIVE_MARCCONRAD',
-      prefetched: data.prefetched
-    });
+    emitEvent('puzzle-loaded', { imageUrl: data.question, source: data.source || 'LIVE_MARCCONRAD', prefetched: data.prefetched });
   } catch (err) {
     ui.setPuzzleLoading(false);
-    if (!err?.isAuthExpired) { ui.messageBox.style.color = 'var(--arcade-red)'; ui.messageBox.textContent = 'ERROR LOADING PUZZLE'; }
+    if (!err?.isAuthExpired) ui.setGameMessage('ERROR LOADING PUZZLE', 'var(--arcade-red)');
   } finally { gameState.setIsLoading(false); }
 }
 
@@ -114,14 +127,13 @@ function handleCorrectGuess(detail) {
   const pointsEarned = detail.pointsEarned ?? 100;
   ui.updateStreakDisplay(streak);
   ui.updateScoreDisplay(newScore);
-  ui.triggerScreenHeal();
+  ui.triggerScreenHeal(settings.isVfxEnabled());
   const bonus = streak > 1 ? `+${pointsEarned} PTS (${streak}X COMBO!)` : `+${pointsEarned} PTS!`;
   ui.showFloatingPoints(bonus);
   if (streak >= 2) audio.playArcadeSound('streak');
   emitEvent('streak-updated', { streak, totalScore: newScore });
-  ui.submitGuessBtn.disabled = ui.guessInput.disabled = true;
-  ui.messageBox.style.color = 'var(--arcade-green)';
-  ui.messageBox.textContent = `★ ${detail.message} ${bonus} NEXT IN 1.5S ★`;
+  ui.setGuessControlsDisabled(true);
+  ui.setGameMessage(`★ ${detail.message} ${bonus} NEXT IN 1.5S ★`, 'var(--arcade-green)');
   gameState.scheduleAutoAdvance(() => loadPuzzle(), 1500);
 }
 
@@ -136,14 +148,13 @@ function handleIncorrectGuess(detail) {
   ui.updateLivesDisplay(livesLeft);
   gameState.stopTimerInterval();
   ui.timerDisplay?.classList.remove('panic-pulse');
-  ui.submitGuessBtn.disabled = ui.guessInput.disabled = true;
-  ui.messageBox.style.color = 'var(--arcade-red)';
+  ui.setGuessControlsDisabled(true);
   if (livesLeft > 0) {
-    ui.messageBox.textContent = `✖ ${detail.message} (${livesLeft} LIVES LEFT) - AUTO-RECOVERING IN 3S...`;
+    ui.setGameMessage(`✖ ${detail.message} (${livesLeft} LIVES LEFT) - AUTO-RECOVERING IN 3S...`, 'var(--arcade-red)');
     gameState.scheduleAutoAdvance(() => loadPuzzle(), 3000);
   } else {
     gameState.clearAutoAdvance();
-    ui.messageBox.textContent = '💀 GAME OVER! ZERO LIVES REMAINING.';
+    ui.setGameMessage('💀 GAME OVER! ZERO LIVES REMAINING.', 'var(--arcade-red)');
     emitEvent('game-over', { reason: 'OUT_OF_LIVES', finalScore: gameState.getScore(), timestamp: Date.now() });
   }
 }
@@ -176,17 +187,10 @@ onEvent('auth-success', (e) => {
 });
 
 function resetToLoginView() {
-  gameState.clearAutoAdvance();
-  gameState.stopTimerInterval();
-  ui.hideGameOverModal();
-  ui.hideSettingsModal();
-  ui.switchView('login');
-  ui.puzzleImg?.classList.add('hidden');
-  ui.guessContainer?.classList.add('hidden');
-  if (ui.messageBox) ui.messageBox.textContent = '';
+  stopActiveRound();
+  ui.resetStageToLogin();
   gameState.resetStreak();
   ui.updateStreakDisplay(0);
-  ui.timerDisplay?.classList.remove('panic-pulse');
 }
 
 onEvent('auth-logout', resetToLoginView);
@@ -247,25 +251,20 @@ onEvent('score-saved', (e) => {
 
 // --- DOM Event Wiring ---
 on(ui.sfxToggleBtn, 'click', () => { if (toggleSfx()) audio.playArcadeSound('coin'); });
-on(ui.apiStatusPill, 'click', () => { gameState.clearAutoAdvance(); const outage = settings.toggleSimulateOutage(); settings.saveSettingsToStorage(); syncSettingsUI(); audio.playArcadeSound('click'); notifyApiModeToast(outage); loadPuzzle(); });
+on(ui.apiStatusPill, 'click', () => toggleOutageMode(false));
 on(ui.settingsBtn, 'click', () => { audio.playArcadeSound('click'); syncSettingsUI(); ui.showSettingsModal(); });
 on(ui.settingsCloseX, 'click', () => { audio.playArcadeSound('click'); ui.hideSettingsModal(); });
 on(ui.settingsModal, 'click', (e) => e.target === ui.settingsModal && (audio.playArcadeSound('click'), ui.hideSettingsModal()));
 on(ui.settingSfxToggle, 'click', () => { toggleSfx(); audio.playArcadeSound('click'); });
 on(ui.settingVolumeSlider, 'input', (e) => { settings.updateSetting('volume', +e.target.value); audio.setAudioVolume(+e.target.value); syncSettingsUI(); });
 on(ui.settingVolumeSlider, 'change', () => audio.playArcadeSound('click'));
-on(ui.settingDifficultySelect, 'change', (e) => { settings.updateSetting('timerDifficulty', +e.target.value); syncSettingsUI(); audio.playArcadeSound('click'); });
-ui.homeDifficultyBtns?.forEach((btn) => on(btn, 'click', () => {
-  const diff = parseInt(btn.dataset.difficulty, 10);
-  settings.updateSetting('timerDifficulty', diff);
-  settings.saveSettingsToStorage();
-  syncSettingsUI();
-  audio.playArcadeSound('click');
-  emitEvent('settings-updated', { timerDifficulty: diff });
-}));
+function applyDifficultySelection(diff) { settings.updateSetting('timerDifficulty', diff); settings.saveSettingsToStorage(); syncSettingsUI(); audio.playArcadeSound('click'); emitEvent('settings-updated', { timerDifficulty: diff }); }
+
+on(ui.settingDifficultySelect, 'change', (e) => applyDifficultySelection(+e.target.value));
+ui.homeDifficultyBtns?.forEach((btn) => on(btn, 'click', () => applyDifficultySelection(parseInt(btn.dataset.difficulty, 10))));
 on(ui.settingCrtToggle, 'click', () => { settings.toggleCrtEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
 on(ui.settingVfxToggle, 'click', () => { settings.toggleVfxEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
-on(ui.settingApiToggle, 'click', () => { gameState.clearAutoAdvance(); const outage = settings.toggleSimulateOutage(); syncSettingsUI(); audio.playArcadeSound('click'); notifyApiModeToast(outage); if (ui.gameSection && !ui.gameSection.classList.contains('hidden')) loadPuzzle(); });
+on(ui.settingApiToggle, 'click', () => toggleOutageMode(true));
 on(ui.settingsSaveBtn, 'click', () => { settings.saveSettingsToStorage(); ui.hideSettingsModal(); audio.playArcadeSound('coin'); });
 
 on(ui.modalRetryBtn, 'click', () => { audio.playArcadeSound('coin'); ui.hideGameOverModal(); startArcadeRun('ARCADE_RETRY'); });
@@ -299,48 +298,46 @@ on(ui.guessInput, 'input', (e) => {
 });
 on(ui.guessInput, 'keydown', (e) => e.key === 'Enter' && !ui.submitGuessBtn.disabled && !gameState.isSubmittingGuess() && (e.preventDefault(), ui.submitGuessBtn.click()));
 
-on(ui.togglePasswordBtn, 'click', () => {
-  audio.playArcadeSound('click');
-  const isPwd = ui.passwordInput.type === 'password';
-  ui.passwordInput.type = isPwd ? 'text' : 'password';
-  ui.togglePasswordBtn.textContent = isPwd ? '🔒' : '👁️';
-});
+on(ui.togglePasswordBtn, 'click', () => { audio.playArcadeSound('click'); ui.togglePasswordVisibility(); });
 on(ui.usernameInput, 'keydown', (e) => e.key === 'Enter' && (e.preventDefault(), ui.passwordInput?.focus()));
 on(ui.passwordInput, 'keydown', (e) => e.key === 'Enter' && (e.preventDefault(), ui.loginBtn?.click()));
 
 async function submitAuth(isLogin) {
   const [u, p] = [ui.usernameInput.value.trim(), ui.passwordInput.value];
-  if (!u || !p) { ui.authMessage.style.color = 'var(--arcade-red)'; ui.authMessage.textContent = 'ENTER USERNAME & PASSWORD!'; return; }
+  if (!u || !p) return ui.setAuthFeedback('ENTER USERNAME & PASSWORD!');
   try {
     const data = isLogin ? await api.login(u, p) : await api.register(u, p);
-    ui.authMessage.style.color = data.success ? 'var(--arcade-green)' : 'var(--arcade-red)';
-    ui.authMessage.textContent = data.message || (data.success ? (isLogin ? '' : 'REGISTERED') : 'FAILED');
+    ui.setAuthFeedback(data.message || (data.success ? (isLogin ? '' : 'REGISTERED') : 'FAILED'), data.success ? 'var(--arcade-green)' : 'var(--arcade-red)');
     if (data.success) emitEvent(isLogin ? 'auth-success' : 'auth-register', { username: u, ...data });
-  } catch { ui.authMessage.style.color = 'var(--arcade-red)'; ui.authMessage.textContent = 'NETWORK ERROR DURING AUTHENTICATION'; }
+  } catch { ui.setAuthFeedback('NETWORK ERROR DURING AUTHENTICATION'); }
 }
 
 on(ui.registerBtn, 'click', () => { audio.playArcadeSound('click'); submitAuth(false); });
 on(ui.loginBtn, 'click', () => { audio.playArcadeSound('coin'); submitAuth(true); });
 on(ui.startGameBtn, 'click', () => { audio.playArcadeSound('coin'); ui.switchView('game'); startArcadeRun('ARCADE'); });
-on(ui.backToDashBtn, 'click', () => { audio.playArcadeSound('click'); gameState.stopTimerInterval(); ui.switchView('dashboard'); refreshLeaderboard(); });
+on(ui.backToDashBtn, 'click', () => { audio.playArcadeSound('click'); stopActiveRound(); ui.switchView('dashboard'); refreshLeaderboard(); });
 [ui.logoutBtn, ui.dashLogoutBtn].forEach((btn) => on(btn, 'click', performLogout));
 on(ui.fetchPuzzleBtn, 'click', () => { gameState.clearAutoAdvance(); audio.playArcadeSound('click'); loadPuzzle(); });
 
 on(ui.submitGuessBtn, 'click', async () => {
   if (gameState.isSubmittingGuess() || ui.submitGuessBtn.disabled) return;
   const guess = ui.guessInput.value.trim();
-  if (!guess) { ui.messageBox.style.color = 'var(--arcade-yellow)'; ui.messageBox.textContent = 'PLEASE ENTER OR CLICK A DIGIT 0-9'; return; }
+  if (!guess) return ui.setGameMessage('PLEASE ENTER OR CLICK A DIGIT 0-9', 'var(--arcade-yellow)');
   gameState.setIsSubmitting(true);
-  ui.submitGuessBtn.disabled = ui.guessInput.disabled = true;
+  ui.setGuessControlsDisabled(true);
   try {
     const res = await api.checkAnswer(guess);
     emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res });
   } catch (err) {
     console.error('Answer check error:', err);
-    if (!err?.isAuthExpired) {
-      ui.showToast('CONNECTION INTERRUPTED — PLEASE RETRY', 'error');
+    if (err?.data?.gameOver || err?.data?.expired) {
+      stopActiveRound();
+      gameState.setLives(0);
+      ui.updateLivesDisplay(0);
+      return emitEvent('game-over', { reason: err.data.expired ? 'TIME_EXPIRED' : 'OUT_OF_LIVES', finalScore: err.data.totalScore ?? gameState.getScore(), timestamp: Date.now() });
     }
-    ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
+    if (!err?.isAuthExpired) ui.showToast('CONNECTION INTERRUPTED — PLEASE RETRY', 'error');
+    ui.setGuessControlsDisabled(false);
   } finally { gameState.setIsSubmitting(false); }
 });
 

@@ -33,7 +33,10 @@ async function protectedFetchJson(url, options, fallbackError = 'Request failed'
   }
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || `HTTP ${res.status}: ${fallbackError}`);
+    const err = new Error(errorData.message || `HTTP ${res.status}: ${fallbackError}`);
+    err.status = res.status;
+    err.data = errorData;
+    throw err;
   }
   return await res.json();
 }
