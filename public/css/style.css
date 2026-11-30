@@ -377,6 +377,78 @@ button:disabled {
   letter-spacing: 1px;
 }
 
+/* Home Panel Tactile Difficulty Selector */
+.home-difficulty-wrapper {
+  margin: 14px 0 8px 0;
+  text-align: center;
+}
+
+.home-difficulty-label {
+  display: block;
+  font-size: 0.62rem;
+  color: var(--arcade-cyan);
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+}
+
+.home-difficulty-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 540px) {
+  .home-difficulty-group {
+    grid-template-columns: 1fr;
+  }
+}
+
+.diff-pill-btn {
+  font-family: var(--font-arcade);
+  font-size: 0.58rem;
+  padding: 12px 8px;
+  border-radius: 6px;
+  background: #090e17;
+  color: #94a3b8;
+  border: 2px solid #334155;
+  cursor: pointer;
+  box-shadow: 3px 3px 0px #000;
+  transition: all 0.15s ease;
+  width: 100%;
+}
+
+.diff-pill-btn:hover {
+  color: #f8fafc;
+  border-color: #64748b;
+  transform: translateY(-1px);
+}
+
+.diff-pill-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.diff-pill-btn.active[data-difficulty="60"] {
+  background: rgba(57, 255, 20, 0.15);
+  color: var(--arcade-green);
+  border-color: var(--arcade-green);
+  box-shadow: 0 0 14px rgba(57, 255, 20, 0.55), 3px 3px 0px #000;
+}
+
+.diff-pill-btn.active[data-difficulty="45"] {
+  background: rgba(255, 230, 0, 0.14);
+  color: var(--arcade-yellow);
+  border-color: var(--arcade-yellow);
+  box-shadow: 0 0 14px rgba(255, 230, 0, 0.55), 3px 3px 0px #000;
+}
+
+.diff-pill-btn.active[data-difficulty="20"] {
+  background: rgba(255, 49, 49, 0.16);
+  color: var(--arcade-red);
+  border-color: var(--arcade-red);
+  box-shadow: 0 0 14px rgba(255, 49, 49, 0.6), 3px 3px 0px #000;
+}
+
 .big-arcade-start-btn {
   width: 100%;
   padding: 22px 24px;
