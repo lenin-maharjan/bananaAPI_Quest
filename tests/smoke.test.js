@@ -4,30 +4,40 @@
 // Module: CIS046-3 Software for Enterprise AY 26/27
 //
 // Authorship & AI Assistance Disclosure:
-// - Test architecture, test cases, and assertion matrix designed by the Author.
+// - Test architecture, security assertion matrix, and test cases designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All test logic, assertions, and route coverage verified by the Author.
 //
 // External References & Documentation:
 // - Node.js Assert Module: https://nodejs.org/api/assert.html
-// - Node.js HTTP Module: https://nodejs.org/api/http.html
 // - Express Testing Best Practices: https://expressjs.com/en/advanced/best-practice-performance.html
 // ====================================================
 
+// Ensure isolated in-memory SQLite database before loading app modules
+process.env.NODE_ENV = 'test';
+
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const app = require('../src/server');
+const { FALLBACK_PUZZLE_BANK } = require('../src/config/fallbackPuzzles');
 
 /**
- * Self-contained Automated Smoke Test Suite for Banana Quest Arcade
- * Runs against an ephemeral port (port 0) to prevent port collisions.
+ * Self-contained Automated Smoke & Security Test Suite for Banana Quest Arcade
+ * Runs against an ephemeral port (port 0) and isolated :memory: SQLite DB.
  */
 async function runSmokeTests() {
   console.log('\n======================================================');
-  console.log('🍌 BANANA QUEST ARCADE: AUTOMATED SMOKE TEST SUITE');
+  console.log('🍌 BANANA QUEST ARCADE: SECURITY & SMOKE TEST SUITE');
   console.log('CIS046-3 Software for Enterprise AY 26/27');
   console.log('Author: Lenin Maharjan (Student ID: 2425736)');
   console.log('======================================================\n');
+
+  const liveDbPath = path.join(__dirname, '../database.sqlite');
+  const dbSnapshotBefore = fs.existsSync(liveDbPath)
+    ? { mtimeMs: fs.statSync(liveDbPath).mtimeMs, size: fs.statSync(liveDbPath).size }
+    : null;
 
   let passed = 0;
   let failed = 0;
@@ -39,7 +49,7 @@ async function runSmokeTests() {
 
   const port = server.address().port;
   const baseUrl = `http://localhost:${port}`;
-  console.log(`> Test server listening on ephemeral port: ${port}\n`);
+  console.log(`> Test server listening on ephemeral port: ${port} (NODE_ENV=${process.env.NODE_ENV})\n`);
 
   function pass(desc) {
     passed++;
@@ -52,14 +62,13 @@ async function runSmokeTests() {
     console.error(`         ${err.message || err}`);
   }
 
-  // Session cookie jar for stateful auth flow
   let sessionCookie = '';
 
   try {
     // ====================================================
-    // SUITE 1: STATIC ES6 CLIENT MODULES & ASSETS
+    // SUITE 1: STATIC ES6 MODULES, SECURITY HEADERS & SESSION HYGIENE
     // ====================================================
-    console.log('--- Suite 1: Static ES6 Client Modules & HTML ---');
+    console.log('--- Suite 1: Static ES6 Modules, Security Headers & Unauth Session Hygiene ---');
 
     const staticModules = [
       '/js/app.js',
@@ -88,55 +97,75 @@ async function runSmokeTests() {
     try {
       const indexRes = await fetch(`${baseUrl}/index.html`);
       assert.strictEqual(indexRes.status, 200, 'Expected HTTP 200 for /index.html');
+      assert.strictEqual(indexRes.headers.get('x-content-type-options'), 'nosniff');
+      assert.strictEqual(indexRes.headers.get('x-frame-options'), 'DENY');
+      assert.strictEqual(indexRes.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+      assert.strictEqual(indexRes.headers.get('set-cookie'), null, 'Unauthenticated GET must not emit Set-Cookie');
       const htmlText = await indexRes.text();
       assert(htmlText.includes('BANANA QUEST'), 'Expected index.html to contain BANANA QUEST');
-      pass('Static HTML /index.html served with HTTP 200');
+      pass('Static /index.html includes hardened security headers and avoids issuing unauthenticated cookies');
     } catch (err) {
-      fail('Static HTML /index.html', err);
+      fail('Static HTML & security headers', err);
     }
 
     // ====================================================
-    // SUITE 2: AUTHENTICATION & ACCESS CONTROL GUARDS
+    // SUITE 2: AUTHENTICATION, CREDENTIAL VALIDATION & SESSION ROTATION
     // ====================================================
-    console.log('\n--- Suite 2: Authentication & Virtual Identity Security Guards ---');
+    console.log('\n--- Suite 2: Authentication, Strict Validation, Cookie Flags & Fixation Defense ---');
 
-    // 2.1 Unauthenticated access to protected routes must return HTTP 401
-    try {
-      const guardPuzzleRes = await fetch(`${baseUrl}/api/puzzle`);
-      assert.strictEqual(guardPuzzleRes.status, 401, 'Unauthenticated /api/puzzle must return 401');
-      pass('Unauthenticated guard blocks /api/puzzle with HTTP 401 Unauthorized');
-    } catch (err) {
-      fail('Unauthenticated guard /api/puzzle', err);
+    // 2.1 Unauthenticated access guards
+    for (const check of [
+      { url: '/api/puzzle', method: 'GET' },
+      { url: '/api/game/start', method: 'POST' },
+      { url: '/api/score', method: 'POST' },
+      { url: '/api/leaderboard', method: 'GET' }
+    ]) {
+      try {
+        const res = await fetch(`${baseUrl}${check.url}`, {
+          method: check.method,
+          headers: { 'Content-Type': 'application/json' },
+          body: check.method === 'POST' ? '{}' : undefined
+        });
+        assert.strictEqual(res.status, 401, `Unauthenticated ${check.url} must return 401`);
+        pass(`Unauthenticated guard blocks ${check.method} ${check.url} with HTTP 401`);
+      } catch (err) {
+        fail(`Unauthenticated guard ${check.url}`, err);
+      }
     }
 
-    try {
-      const guardScoreRes = await fetch(`${baseUrl}/api/score`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ score: 100 })
-      });
-      assert.strictEqual(guardScoreRes.status, 401, 'Unauthenticated /api/score must return 401');
-      pass('Unauthenticated guard blocks /api/score with HTTP 401 Unauthorized');
-    } catch (err) {
-      fail('Unauthenticated guard /api/score', err);
+    // 2.2 Empty, XSS & malformed username rejections
+    for (const badUser of ['', 'ab', '<script>alert(1)</script>', 'bad user!', 'a'.repeat(21)]) {
+      try {
+        const res = await fetch(`${baseUrl}/api/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: badUser, password: 'ValidPass123' })
+        });
+        assert.strictEqual(res.status, 400, `Expected HTTP 400 for username "${badUser}"`);
+        pass(`Registration rejects invalid/XSS username "${badUser}" with HTTP 400`);
+      } catch (err) {
+        fail(`Invalid username rejection ("${badUser}")`, err);
+      }
     }
 
-    // 2.2 Empty registration validation must return HTTP 400
-    try {
-      const emptyRegRes = await fetch(`${baseUrl}/api/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: '', password: '' })
-      });
-      assert.strictEqual(emptyRegRes.status, 400, 'Empty registration must return 400');
-      pass('Registration rejects empty credentials with HTTP 400 Bad Request');
-    } catch (err) {
-      fail('Registration empty input validation', err);
+    // 2.3 Weak password rejections
+    for (const badPass of ['1234', 'OnlyLettersHere', '1234567890', 'A1'.repeat(40)]) {
+      try {
+        const res = await fetch(`${baseUrl}/api/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'valid_agent_1', password: badPass })
+        });
+        assert.strictEqual(res.status, 400, `Expected HTTP 400 for weak/oversized password`);
+        pass(`Registration rejects weak/invalid password policy violation with HTTP 400`);
+      } catch (err) {
+        fail('Weak password rejection', err);
+      }
     }
 
-    // 2.3 Valid registration must return HTTP 201
-    const testUsername = `agent_smoke_${Date.now()}`;
-    const testPassword = 'SmokePassword#2026';
+    // 2.4 Valid registration
+    const testUsername = `agent_${String(Date.now()).slice(-8)}`;
+    const testPassword = 'SmokePassword2026';
 
     try {
       const regRes = await fetch(`${baseUrl}/api/register`, {
@@ -146,13 +175,13 @@ async function runSmokeTests() {
       });
       assert.strictEqual(regRes.status, 201, 'Valid registration must return 201');
       const regData = await regRes.json();
-      assert.strictEqual(regData.success, true, 'Registration payload success flag');
+      assert.strictEqual(regData.success, true);
       pass(`Valid user registration returns HTTP 201 Created for "${testUsername}"`);
     } catch (err) {
       fail('Valid registration', err);
     }
 
-    // 2.4 Duplicate registration must return HTTP 409
+    // 2.5 Duplicate registration
     try {
       const dupRes = await fetch(`${baseUrl}/api/register`, {
         method: 'POST',
@@ -165,12 +194,12 @@ async function runSmokeTests() {
       fail('Duplicate username rejection', err);
     }
 
-    // 2.5 Invalid login must return HTTP 401
+    // 2.6 Invalid login
     try {
       const badLoginRes = await fetch(`${baseUrl}/api/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: testUsername, password: 'WrongPasswordXYZ' })
+        body: JSON.stringify({ username: testUsername, password: 'WrongPassword123' })
       });
       assert.strictEqual(badLoginRes.status, 401, 'Invalid password must return 401');
       pass('Login rejects invalid password with HTTP 401 Unauthorized');
@@ -178,7 +207,8 @@ async function runSmokeTests() {
       fail('Login invalid credentials rejection', err);
     }
 
-    // 2.6 Valid login must return HTTP 200 and establish session cookie
+    // 2.7 Valid login + Cookie Flag Validation + Session Fixation Rotation
+    let initialCookie = '';
     try {
       const loginRes = await fetch(`${baseUrl}/api/login`, {
         method: 'POST',
@@ -186,20 +216,44 @@ async function runSmokeTests() {
         body: JSON.stringify({ username: testUsername, password: testPassword })
       });
       assert.strictEqual(loginRes.status, 200, 'Valid login must return 200');
-      const loginData = await loginRes.json();
-      assert.strictEqual(loginData.success, true);
-      assert.strictEqual(loginData.username, testUsername);
-
-      // Extract connect.sid session cookie from response headers
       const rawCookie = loginRes.headers.get('set-cookie') || '';
       assert(rawCookie.includes('connect.sid'), 'Login must issue connect.sid session cookie');
-      sessionCookie = rawCookie.split(';')[0];
-      pass(`Login establishes Virtual Identity with HTTP 200 and signed session cookie`);
+      assert(/httponly/i.test(rawCookie), 'Session cookie must set HttpOnly flag');
+      assert(/samesite=lax/i.test(rawCookie), 'Session cookie must set SameSite=Lax flag');
+      initialCookie = rawCookie.split(';')[0];
+      pass('Login issues signed connect.sid cookie with HttpOnly and SameSite=Lax flags');
     } catch (err) {
-      fail('Login authentication and session cookie establishment', err);
+      fail('Login cookie hardening checks', err);
     }
 
-    // 2.7 Verify active session via /api/session
+    try {
+      // Simulate session fixation / re-login carrying prior session ID
+      const rotateRes = await fetch(`${baseUrl}/api/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: initialCookie
+        },
+        body: JSON.stringify({ username: testUsername, password: testPassword })
+      });
+      assert.strictEqual(rotateRes.status, 200);
+      const rotatedHeader = rotateRes.headers.get('set-cookie') || '';
+      assert(rotatedHeader.includes('connect.sid'), 'Re-login must issue regenerated connect.sid');
+      const rotatedCookie = rotatedHeader.split(';')[0];
+      assert.notStrictEqual(rotatedCookie, initialCookie, 'Session ID must rotate upon login to prevent fixation');
+
+      // Prior session ID must no longer be authenticated
+      const oldSessionRes = await fetch(`${baseUrl}/api/session`, { headers: { Cookie: initialCookie } });
+      const oldSessionData = await oldSessionRes.json();
+      assert.strictEqual(oldSessionData.loggedIn, false, 'Old session ID must be invalidated after regeneration');
+
+      sessionCookie = rotatedCookie;
+      pass('Session fixation mitigated: login rotates session ID and invalidates previous session');
+    } catch (err) {
+      fail('Session fixation rotation check', err);
+    }
+
+    // 2.8 Verify active session via /api/session
     try {
       const sessionRes = await fetch(`${baseUrl}/api/session`, {
         headers: { Cookie: sessionCookie }
@@ -214,11 +268,54 @@ async function runSmokeTests() {
     }
 
     // ====================================================
-    // SUITE 3: INTEROPERABILITY & RESILIENT CACHING
+    // SUITE 3: STORED XSS DOM CONSTRUCTION VERIFICATION
     // ====================================================
-    console.log('\n--- Suite 3: Interoperability Routes & Fallback Cache ---');
+    console.log('\n--- Suite 3: Stored XSS Defense Verification ---');
 
-    // 3.1 Simulated outage fallback cache
+    try {
+      const uiSource = fs.readFileSync(path.join(__dirname, '../public/js/ui.js'), 'utf8');
+      assert(!uiSource.includes('leaderboardList.innerHTML'), 'renderLeaderboard must not use innerHTML');
+      assert(uiSource.includes('leaderboardList.replaceChildren()'), 'renderLeaderboard must clear DOM safely');
+      assert(uiSource.includes('usernameSpan.textContent = entry.username'), 'Leaderboard username must use textContent');
+      pass('Leaderboard renderer in public/js/ui.js uses safe DOM APIs (zero innerHTML interpolation)');
+    } catch (err) {
+      fail('Stored XSS DOM safety check', err);
+    }
+
+    // ====================================================
+    // SUITE 4: SERVER-SIDE SCORE INTEGRITY & REPLAY PREVENTION
+    // ====================================================
+    console.log('\n--- Suite 4: Authoritative Run State, Replay Defense & Interoperability ---');
+
+    // 4.1 Initialize game run with valid and invalid difficulties
+    try {
+      const badStartRes = await fetch(`${baseUrl}/api/game/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+        body: JSON.stringify({ difficulty: 9999 })
+      });
+      assert.strictEqual(badStartRes.status, 200);
+      const badStartData = await badStartRes.json();
+      assert.strictEqual(badStartData.difficulty, 45, 'Out-of-bounds difficulty must fall back to 45');
+
+      const startRes = await fetch(`${baseUrl}/api/game/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+        body: JSON.stringify({ difficulty: 45 })
+      });
+      assert.strictEqual(startRes.status, 200);
+      const startData = await startRes.json();
+      assert.strictEqual(startData.score, 0);
+      assert.strictEqual(startData.streak, 0);
+      assert.strictEqual(startData.lives, 3);
+      assert.strictEqual(startData.difficulty, 45);
+      pass('POST /api/game/start initializes authoritative session run state and sanitizes difficulty');
+    } catch (err) {
+      fail('Game run initialization', err);
+    }
+
+    // 4.2 Fetch fallback puzzle, solve it truthfully, and test answer replay defense
+    let verifiedServerScore = 0;
     try {
       const fallbackRes = await fetch(`${baseUrl}/api/puzzle?simulateOutage=true`, {
         headers: { Cookie: sessionCookie }
@@ -227,16 +324,37 @@ async function runSmokeTests() {
       const fallbackData = await fallbackRes.json();
       assert.strictEqual(fallbackData.success, true);
       assert.strictEqual(fallbackData.source, 'FALLBACK_CACHE');
-      assert(
-        typeof fallbackData.question === 'string' && fallbackData.question.length > 0,
-        'Fallback puzzle must provide a valid question data URI'
-      );
-      pass('Interoperability fallback cache serves offline puzzle with HTTP 200 (?simulateOutage=true)');
+
+      const matchedPuzzle = FALLBACK_PUZZLE_BANK.find((p) => p.question === fallbackData.question);
+      assert(matchedPuzzle, 'Fallback puzzle URL must exist in FALLBACK_PUZZLE_BANK');
+
+      const ansRes = await fetch(`${baseUrl}/api/check-answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+        body: JSON.stringify({ guess: matchedPuzzle.solution })
+      });
+      assert.strictEqual(ansRes.status, 200);
+      const ansData = await ansRes.json();
+      assert.strictEqual(ansData.correct, true);
+      assert(ansData.pointsEarned >= 100, 'Correct answer must compute server-side points');
+      assert.strictEqual(ansData.totalScore, ansData.pointsEarned);
+      assert.strictEqual(ansData.streak, 1);
+      verifiedServerScore = ansData.totalScore;
+      pass(`Server evaluated answer truthfully (+${verifiedServerScore} PTS, streak 1X)`);
+
+      // Answer replay attempt on the same puzzle MUST be rejected with HTTP 400
+      const replayRes = await fetch(`${baseUrl}/api/check-answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+        body: JSON.stringify({ guess: matchedPuzzle.solution })
+      });
+      assert.strictEqual(replayRes.status, 400, 'Replayed answer for same puzzle must return HTTP 400');
+      pass('Answer replay prevention blocks duplicate submission for the same puzzle with HTTP 400');
     } catch (err) {
-      fail('Simulated outage fallback cache', err);
+      fail('Answer evaluation & replay defense', err);
     }
 
-    // 3.2 Live or buffered puzzle fetch
+    // 4.3 Live / buffered puzzle fetch check
     try {
       const puzzleRes = await fetch(`${baseUrl}/api/puzzle`, {
         headers: { Cookie: sessionCookie }
@@ -244,34 +362,49 @@ async function runSmokeTests() {
       assert.strictEqual(puzzleRes.status, 200);
       const puzzleData = await puzzleRes.json();
       assert.strictEqual(puzzleData.success, true);
-      assert(puzzleData.question, 'Puzzle must contain a question URL/URI');
+      assert(puzzleData.question, 'Puzzle must contain a valid question image URL');
       pass(`Interoperability puzzle endpoint returns HTTP 200 (source: ${puzzleData.source})`);
     } catch (err) {
       fail('Live puzzle fetch', err);
     }
 
     // ====================================================
-    // SUITE 4: SCORE PERSISTENCE & LEADERBOARD
+    // SUITE 5: ANTI-SPOOFING SCORE PERSISTENCE & LEADERBOARD
     // ====================================================
-    console.log('\n--- Suite 4: SQLite Score Persistence & Leaderboard ---');
+    console.log('\n--- Suite 5: Anti-Spoofing Score Persistence & Leaderboard ---');
 
     try {
+      // Client attempts to spoof score: 999999 — server must ignore it and use session.score
       const scoreRes = await fetch(`${baseUrl}/api/score`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Cookie: sessionCookie
         },
-        body: JSON.stringify({ score: 99999 })
+        body: JSON.stringify({ score: 999999 })
       });
       assert.strictEqual(scoreRes.status, 200);
       const scoreData = await scoreRes.json();
       assert.strictEqual(scoreData.success, true);
       assert.strictEqual(scoreData.username, testUsername);
-      assert(scoreData.scoreId, 'Expected persistent scoreId from SQLite database');
-      pass(`Player score (99999 PTS) saved into SQLite database with HTTP 200 (scoreId: ${scoreData.scoreId})`);
+      assert.strictEqual(
+        scoreData.score,
+        verifiedServerScore,
+        `Server must ignore spoofed 999999 and persist authoritative score (${verifiedServerScore})`
+      );
+      pass(`Anti-spoofing defended: ignored client 999999 and persisted authoritative ${scoreData.score} PTS`);
+
+      // Subsequent submitScore without playing again saves 0 (no score replay)
+      const doubleSaveRes = await fetch(`${baseUrl}/api/score`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+        body: JSON.stringify({ score: 999999 })
+      });
+      const doubleSaveData = await doubleSaveRes.json();
+      assert.strictEqual(doubleSaveData.score, 0, 'Session score must reset to 0 after submission');
+      pass('Double-submission blocked: post-save session score reset to 0 PTS');
     } catch (err) {
-      fail('Score persistence', err);
+      fail('Anti-spoofing score persistence', err);
     }
 
     try {
@@ -283,16 +416,17 @@ async function runSmokeTests() {
       assert.strictEqual(leaderData.success, true);
       assert(Array.isArray(leaderData.leaderboard), 'Leaderboard must return an array');
       const found = leaderData.leaderboard.find((entry) => entry.username === testUsername);
-      assert(found, `Expected new score record for ${testUsername} to appear in leaderboard`);
-      pass(`Leaderboard returns HTTP 200 with verified top scores including agent record`);
+      assert(found, `Expected score record for ${testUsername} in leaderboard`);
+      assert.strictEqual(found.high_score, verifiedServerScore);
+      pass(`Leaderboard displays authoritative ${found.high_score} PTS record for "${testUsername}"`);
     } catch (err) {
       fail('Leaderboard retrieval', err);
     }
 
     // ====================================================
-    // SUITE 5: LOGOUT & SESSION TERMINATION
+    // SUITE 6: LOGOUT & IN-MEMORY DATABASE ISOLATION
     // ====================================================
-    console.log('\n--- Suite 5: Logout & Virtual Identity Teardown ---');
+    console.log('\n--- Suite 6: Logout & In-Memory Database Isolation ---');
 
     try {
       const logoutRes = await fetch(`${baseUrl}/api/logout`, {
@@ -319,15 +453,23 @@ async function runSmokeTests() {
       fail('Post-logout session state', err);
     }
 
+    try {
+      if (dbSnapshotBefore) {
+        const afterStat = fs.statSync(liveDbPath);
+        assert.strictEqual(afterStat.mtimeMs, dbSnapshotBefore.mtimeMs, 'database.sqlite mtime must remain untouched');
+        assert.strictEqual(afterStat.size, dbSnapshotBefore.size, 'database.sqlite size must remain untouched');
+      }
+      pass('In-memory SQLite isolation verified: database.sqlite remained untouched');
+    } catch (err) {
+      fail('In-memory database isolation check', err);
+    }
   } finally {
-    // Gracefully terminate the ephemeral test server
     await new Promise((resolve) => server.close(resolve));
     console.log('\n> Ephemeral test server closed cleanly.');
   }
 
-  // Print Summary
   console.log('\n======================================================');
-  console.log(`SMOKE TEST RESULTS: ${passed} PASSED | ${failed} FAILED`);
+  console.log(`SMOKE & SECURITY TEST RESULTS: ${passed} PASSED | ${failed} FAILED`);
   console.log('======================================================\n');
 
   if (failed > 0) {
@@ -335,7 +477,6 @@ async function runSmokeTests() {
   }
 }
 
-// Execute tests if invoked directly or via npm test
 if (require.main === module) {
   runSmokeTests().catch((err) => {
     console.error('Unhandled fatal error in smoke test runner:', err);
