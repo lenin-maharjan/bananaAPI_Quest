@@ -89,6 +89,40 @@ export function switchView(targetView) {
   if (gameSection) gameSection.classList.toggle('hidden', targetView !== 'game');
 }
 
+export function setGameMessage(text, color = 'var(--arcade-cyan)') {
+  if (!messageBox) return;
+  messageBox.style.color = color;
+  messageBox.textContent = text;
+}
+
+export function setAuthFeedback(text, color = 'var(--arcade-red)') {
+  if (!authMessage) return;
+  authMessage.style.color = color;
+  authMessage.textContent = text;
+}
+
+export function setGuessControlsDisabled(disabled) {
+  if (submitGuessBtn) submitGuessBtn.disabled = disabled;
+  if (guessInput) guessInput.disabled = disabled;
+}
+
+export function togglePasswordVisibility() {
+  if (!passwordInput || !togglePasswordBtn) return;
+  const isPwd = passwordInput.type === 'password';
+  passwordInput.type = isPwd ? 'text' : 'password';
+  togglePasswordBtn.textContent = isPwd ? '🔒' : '👁️';
+}
+
+export function resetStageToLogin() {
+  hideGameOverModal();
+  hideSettingsModal();
+  switchView('login');
+  puzzleImg?.classList.add('hidden');
+  guessContainer?.classList.add('hidden');
+  if (messageBox) messageBox.textContent = '';
+  timerDisplay?.classList.remove('panic-pulse');
+}
+
 /**
  * Updates the lives counter display in the HUD
  * @param {number} lives
@@ -177,9 +211,10 @@ export function triggerScreenShake(vfxEnabled = true) {
 
 /**
  * Triggers green CRT victory pulse
+ * @param {boolean} [vfxEnabled=true]
  */
-export function triggerScreenHeal() {
-  if (!gameSection) return;
+export function triggerScreenHeal(vfxEnabled = true) {
+  if (!gameSection || !vfxEnabled) return;
   gameSection.classList.remove('heal-flash');
   void gameSection.offsetWidth;
   gameSection.classList.add('heal-flash');

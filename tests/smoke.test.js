@@ -120,6 +120,9 @@ async function runSmokeTests() {
       const htmlText = await indexRes.text();
       assert(htmlText.includes('BANANA QUEST'), 'Expected index.html to contain BANANA QUEST');
       assert(htmlText.includes('id="home-difficulty-selector"'), 'Expected index.html to contain home-difficulty-selector');
+      assert(htmlText.includes('[ 🟢 ONLINE // LIVE ]'), 'Expected index.html status pill default label to match ui.js');
+      assert(htmlText.includes('aria-label="Toggle password visibility"'), 'Expected explicit aria-label on password toggle');
+      assert(htmlText.includes('aria-label="Close Settings"'), 'Expected explicit aria-label on settings close button');
       pass('Static /index.html includes hardened security headers, avoids unauthenticated cookies, and renders home difficulty selector');
     } catch (err) {
       fail('Static HTML & security headers', err);
@@ -437,6 +440,87 @@ async function runSmokeTests() {
       const doubleSaveData = await doubleSaveRes.json();
       assert.strictEqual(doubleSaveData.score, 0, 'Session score must reset to 0 after submission');
       pass('Double-submission blocked: post-save session score reset to 0 PTS');
+
+      // 5.2 Server-side game-over enforcement after saveScore or losing all 3 lives + preload hint accuracy
+      const postSavePuzzleRes = await fetch(`${baseUrl}/api/puzzle?simulateOutage=true`, {
+        headers: { Cookie: sessionCookie }
+      });
+      assert.strictEqual(postSavePuzzleRes.status, 400, 'Fetching puzzle after saveScore without startGame must fail with 400');
+
+      const restartRes = await fetch(`${baseUrl}/api/game/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+        body: JSON.stringify({ difficulty: 20 })
+      });
+      assert.strictEqual(restartRes.status, 200);
+
+      let expectedHint = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        const pRes = await fetch(`${baseUrl}/api/puzzle?simulateOutage=true`, { headers: { Cookie: sessionCookie } });
+        assert.strictEqual(pRes.status, 200);
+        const pData = await pRes.json();
+        if (expectedHint) {
+          assert.strictEqual(pData.question, expectedHint, 'Fallback nextQuestionHint must match the next fallback puzzle served');
+        }
+        expectedHint = pData.nextQuestionHint;
+
+        const bankItem = FALLBACK_PUZZLE_BANK.find((item) => item.question === pData.question);
+        const wrongGuess = (bankItem.solution + 1) % 10;
+        const wrongRes = await fetch(`${baseUrl}/api/check-answer`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
+          body: JSON.stringify({ guess: wrongGuess })
+        });
+        assert.strictEqual(wrongRes.status, 200);
+        const wrongData = await wrongRes.json();
+        assert.strictEqual(wrongData.correct, false);
+        assert.strictEqual(wrongData.livesLeft, 3 - attempt);
+      }
+
+      const zeroLivesPuzzleRes = await fetch(`${baseUrl}/api/puzzle?simulateOutage=true`, {
+        headers: { Cookie: sessionCookie }
+      });
+      assert.strictEqual(zeroLivesPuzzleRes.status, 400, 'Zero lives remaining must block fetching additional puzzles');
+      const zeroLivesData = await zeroLivesPuzzleRes.json();
+      assert.strictEqual(zeroLivesData.gameOver, true);
+      pass('Server-side game-over & accurate fallback nextQuestionHint verified across 3-life exhaustion');
+
+      // 5.3 Server-side round timer expiration guard & upstream failover resilience
+      const bananaController = require('../src/controllers/bananaController');
+      const mockExpiredReq = {
+        session: { username: testUsername, difficulty: 20, score: 100, streak: 1, lives: 3, solution: 5, puzzleIssuedAt: Date.now() - 25000 },
+        body: { guess: 5 }
+      };
+      let expiredStatus = 200;
+      let expiredPayload = null;
+      const mockExpiredRes = {
+        status(code) { expiredStatus = code; return this; },
+        json(payload) { expiredPayload = payload; return this; }
+      };
+      bananaController.checkAnswer(mockExpiredReq, mockExpiredRes);
+      assert.strictEqual(expiredStatus, 400, 'Answer submitted after round timer + grace window must return HTTP 400');
+      assert.strictEqual(expiredPayload.expired, true);
+      assert.strictEqual(mockExpiredReq.session.lives, 0);
+      assert.strictEqual(mockExpiredReq.session.solution, null);
+      pass('Server-side round timer expiration rejects expired answers with HTTP 400');
+
+      const puzzleService = require('../src/services/puzzleService');
+      const origFetch = global.fetch;
+      try {
+        puzzleService.puzzlePool.length = 0;
+        global.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+        const fail503 = await puzzleService.getOptimalPuzzle(false);
+        assert.strictEqual(fail503.source, 'FALLBACK_CACHE');
+
+        puzzleService.puzzlePool.length = 0;
+        global.fetch = async () => ({ ok: true, json: async () => ({ malformed: true }) });
+        await puzzleService.refillPuzzlePool();
+        const failMalformed = await puzzleService.getOptimalPuzzle(false);
+        assert.strictEqual(failMalformed.source, 'FALLBACK_CACHE');
+        pass('Upstream HTTP 503 and malformed JSON payloads cleanly engage FALLBACK_CACHE without spin loops');
+      } finally {
+        global.fetch = origFetch;
+      }
     } catch (err) {
       fail('Anti-spoofing score persistence', err);
     }

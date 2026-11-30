@@ -22,6 +22,7 @@ const puzzleService = require('../services/puzzleService');
 const ALLOWED_DIFFICULTIES = [20, 45, 60];
 const DEFAULT_DIFFICULTY = 45;
 const INITIAL_LIVES = 3;
+const ROUND_TIMEOUT_GRACE_SECONDS = 2;
 
 function initGameSessionState(session, requestedDifficulty) {
   const parsedDifficulty = Number(requestedDifficulty);
@@ -67,6 +68,14 @@ exports.startGame = (req, res) => {
 exports.getPuzzle = async (req, res) => {
   try {
     ensureGameSessionState(req.session);
+    if (req.session.lives <= 0) {
+      return res.status(400).json({
+        success: false,
+        gameOver: true,
+        message: 'Game over: zero lives remaining. Start a new run to continue.'
+      });
+    }
+
     const simulateOutage = req.query.simulateOutage === 'true';
     const puzzle = await puzzleService.getOptimalPuzzle(simulateOutage);
 
@@ -113,12 +122,35 @@ exports.checkAnswer = (req, res) => {
 
   ensureGameSessionState(req.session);
 
+  if (req.session.lives <= 0) {
+    return res.status(400).json({
+      success: false,
+      gameOver: true,
+      livesLeft: 0,
+      totalScore: req.session.score,
+      message: 'Game over: zero lives remaining. Start a new run to continue.'
+    });
+  }
+
+  const difficulty = req.session.difficulty;
+  const elapsedSeconds = Math.max(0, Math.floor((Date.now() - issuedAt) / 1000));
+  if (elapsedSeconds > difficulty + ROUND_TIMEOUT_GRACE_SECONDS) {
+    req.session.streak = 0;
+    req.session.lives = 0;
+    return res.status(400).json({
+      success: false,
+      expired: true,
+      gameOver: true,
+      livesLeft: 0,
+      totalScore: req.session.score,
+      message: 'Round timer expired before answer was received.'
+    });
+  }
+
   const { guess } = req.body || {};
   const parsedGuess = parseInt(guess, 10);
 
   if (!Number.isNaN(parsedGuess) && parsedGuess === solution) {
-    const difficulty = req.session.difficulty;
-    const elapsedSeconds = Math.max(0, Math.floor((Date.now() - issuedAt) / 1000));
     const remainingSeconds = Math.max(0, difficulty - elapsedSeconds);
 
     req.session.streak += 1;
@@ -156,9 +188,10 @@ exports.saveScore = (req, res) => {
   // Strictly read score from server session and ignore any client-supplied req.body.score
   const verifiedScore = Math.max(0, parseInt(req.session.score, 10) || 0);
 
-  // Reset run state immediately to prevent double-submission of the same finished game
+  // Reset run state immediately to prevent double-submission or post-submit play without startGame
   req.session.score = 0;
   req.session.streak = 0;
+  req.session.lives = 0;
   req.session.solution = null;
   req.session.puzzleIssuedAt = null;
 

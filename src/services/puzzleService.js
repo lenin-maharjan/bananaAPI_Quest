@@ -19,9 +19,14 @@ const { FALLBACK_PUZZLE_BANK } = require('../config/fallbackPuzzles');
 // ====================================================
 // PRODUCER-CONSUMER PRE-FETCH QUEUE (INSTANT PUZZLES)
 // ====================================================
+const DEFAULT_BANANA_API_URL = 'https://marcconrad.com/uob/banana/api.php?out=json';
 const TARGET_POOL_SIZE = 3;
 const puzzlePool = [];
 let isRefilling = false;
+
+function getBananaApiUrl() {
+  return process.env.BANANA_API_URL || DEFAULT_BANANA_API_URL;
+}
 
 // Asynchronous background worker to maintain a buffer of pre-fetched puzzles
 async function refillPuzzlePool() {
@@ -30,36 +35,54 @@ async function refillPuzzlePool() {
   }
   isRefilling = true;
 
-  while (puzzlePool.length < TARGET_POOL_SIZE) {
-    try {
-      const apiUrl = 'https://marcconrad.com/uob/banana/api.php?out=json';
-      const response = await fetch(apiUrl, { signal: AbortSignal.timeout(2500) });
+  try {
+    while (puzzlePool.length < TARGET_POOL_SIZE) {
+      const response = await fetch(getBananaApiUrl(), { signal: AbortSignal.timeout(2500) });
       if (!response.ok) break;
       const data = await response.json();
       if (data && data.question && data.solution !== undefined) {
         puzzlePool.push({ question: data.question, solution: data.solution });
+      } else {
+        // Prevent tight spin loops if upstream returns HTTP 200 with malformed payload
+        break;
       }
-    } catch (err) {
-      // If external network fails or times out, stop gracefully without crashing
-      break;
     }
+  } catch (err) {
+    // If external network fails or times out, stop gracefully without crashing
+  } finally {
+    isRefilling = false;
   }
-
-  isRefilling = false;
 }
 
-// Initial background fill on service initialization
-refillPuzzlePool();
+// Skip eager import-time external requests during automated tests
+if (process.env.NODE_ENV !== 'test') {
+  refillPuzzlePool();
+}
 
-// Rotate through fallback bank avoiding consecutive duplicate puzzles
+// Rotate through fallback bank avoiding consecutive duplicates while keeping accurate preload hints
 let lastFallbackIndex = -1;
-function getRandomFallbackPuzzle() {
+function pickNextFallbackIndex(excludeIndex = lastFallbackIndex) {
+  if (FALLBACK_PUZZLE_BANK.length <= 1) return 0;
   let nextIndex;
   do {
     nextIndex = Math.floor(Math.random() * FALLBACK_PUZZLE_BANK.length);
-  } while (FALLBACK_PUZZLE_BANK.length > 1 && nextIndex === lastFallbackIndex);
-  lastFallbackIndex = nextIndex;
-  return FALLBACK_PUZZLE_BANK[nextIndex];
+  } while (nextIndex === excludeIndex);
+  return nextIndex;
+}
+
+let queuedFallbackIndex = pickNextFallbackIndex(-1);
+
+function consumeFallbackPuzzle() {
+  const currentIndex = queuedFallbackIndex;
+  lastFallbackIndex = currentIndex;
+  queuedFallbackIndex = pickNextFallbackIndex(currentIndex);
+  const current = FALLBACK_PUZZLE_BANK[currentIndex];
+  const nextHint = FALLBACK_PUZZLE_BANK[queuedFallbackIndex].question;
+  return { puzzle: current, nextHint };
+}
+
+function getRandomFallbackPuzzle() {
+  return consumeFallbackPuzzle().puzzle;
 }
 
 /**
@@ -75,11 +98,10 @@ function getRandomFallbackPuzzle() {
 async function getOptimalPuzzle(simulateOutage = false) {
   // 1. Simulated Outage Demonstration
   if (simulateOutage === true || simulateOutage === 'true') {
-    const fallback = getRandomFallbackPuzzle();
-    const nextHint = FALLBACK_PUZZLE_BANK[(lastFallbackIndex + 1) % FALLBACK_PUZZLE_BANK.length].question;
+    const { puzzle, nextHint } = consumeFallbackPuzzle();
     return {
-      question: fallback.question,
-      solution: fallback.solution,
+      question: puzzle.question,
+      solution: puzzle.solution,
       source: 'FALLBACK_CACHE',
       prefetched: false,
       nextQuestionHint: nextHint
@@ -104,14 +126,16 @@ async function getOptimalPuzzle(simulateOutage = false) {
 
   // 3. Pool Empty: Fetch Live with 2500ms Timeout
   try {
-    const apiUrl = 'https://marcconrad.com/uob/banana/api.php?out=json';
-    const response = await fetch(apiUrl, { signal: AbortSignal.timeout(2500) });
+    const response = await fetch(getBananaApiUrl(), { signal: AbortSignal.timeout(2500) });
 
     if (!response.ok) {
       throw new Error(`External API returned non-200 HTTP status: ${response.status}`);
     }
 
     const data = await response.json();
+    if (!data || !data.question || data.solution === undefined) {
+      throw new Error('External API returned malformed JSON puzzle payload');
+    }
 
     // Trigger background refill for subsequent rounds
     refillPuzzlePool();
@@ -127,13 +151,12 @@ async function getOptimalPuzzle(simulateOutage = false) {
     // GRACEFUL DEGRADATION: Log external network failure to server console
     console.warn('⚠️ Live API unreachable. Automatically engaging 10+ puzzle fallback bank...', error.message || error);
 
-    const fallback = getRandomFallbackPuzzle();
-    const nextHint = FALLBACK_PUZZLE_BANK[(lastFallbackIndex + 1) % FALLBACK_PUZZLE_BANK.length].question;
+    const { puzzle, nextHint } = consumeFallbackPuzzle();
     refillPuzzlePool();
 
     return {
-      question: fallback.question,
-      solution: fallback.solution,
+      question: puzzle.question,
+      solution: puzzle.solution,
       source: 'FALLBACK_CACHE',
       prefetched: false,
       nextQuestionHint: nextHint
