@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Controller orchestration, solution validation, and scoring integration designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All validation rules and leaderboard SQL logic verified by the Author.
 //
 // External References & Documentation:
@@ -19,17 +19,60 @@ const db = require('../models/db');
 // Import puzzle service encapsulating pre-fetch buffer, live API, and fallback bank
 const puzzleService = require('../services/puzzleService');
 
+const ALLOWED_DIFFICULTIES = [20, 45, 60];
+const DEFAULT_DIFFICULTY = 45;
+const INITIAL_LIVES = 3;
+
+function initGameSessionState(session, requestedDifficulty) {
+  const parsedDifficulty = Number(requestedDifficulty);
+  session.difficulty = ALLOWED_DIFFICULTIES.includes(parsedDifficulty)
+    ? parsedDifficulty
+    : DEFAULT_DIFFICULTY;
+  session.score = 0;
+  session.streak = 0;
+  session.lives = INITIAL_LIVES;
+  session.solution = null;
+  session.puzzleIssuedAt = null;
+}
+
+function ensureGameSessionState(session) {
+  if (typeof session.score !== 'number') session.score = 0;
+  if (typeof session.streak !== 'number') session.streak = 0;
+  if (typeof session.lives !== 'number') session.lives = INITIAL_LIVES;
+  if (!ALLOWED_DIFFICULTIES.includes(session.difficulty)) {
+    session.difficulty = DEFAULT_DIFFICULTY;
+  }
+}
+
+/**
+ * Controller method to initialize authoritative server-side game state
+ */
+exports.startGame = (req, res) => {
+  const { difficulty } = req.body || {};
+  initGameSessionState(req.session, difficulty);
+
+  return res.json({
+    success: true,
+    score: req.session.score,
+    streak: req.session.streak,
+    lives: req.session.lives,
+    difficulty: req.session.difficulty
+  });
+};
+
 /**
  * Controller method to fetch puzzle:
- * Delegates business logic to puzzleService and binds solution into player's session
+ * Delegates business logic to puzzleService and binds solution + issue timestamp into session
  */
 exports.getPuzzle = async (req, res) => {
   try {
+    ensureGameSessionState(req.session);
     const simulateOutage = req.query.simulateOutage === 'true';
     const puzzle = await puzzleService.getOptimalPuzzle(simulateOutage);
 
-    // Bind solution into user's server-side session for validation
+    // Bind solution and timestamp into user's server-side session for authoritative scoring
     req.session.solution = puzzle.solution;
+    req.session.puzzleIssuedAt = Date.now();
 
     // Return puzzle question asset, provenance source, and queue hints
     return res.json({
@@ -49,49 +92,81 @@ exports.getPuzzle = async (req, res) => {
 };
 
 /**
- * Controller method to validate player's guess against session solution
+ * Controller method to validate player's guess against session solution (single-use consumption)
  */
 exports.checkAnswer = (req, res) => {
-  // Extract player's submitted guess from request body
-  const { guess } = req.body;
-
-  // Retrieve correct solution previously saved in session
-  const solution = req.session.solution;
-
   // Edge-case guard: Verify that an active puzzle solution exists in the user's session
-  if (solution === undefined) {
+  if (req.session.solution === undefined || req.session.solution === null) {
     return res.status(400).json({
       success: false,
       message: 'No active puzzle. Please fetch a puzzle before submitting an answer.'
     });
   }
 
-  // Compare parsed integer guess against stored solution
-  if (parseInt(guess, 10) === solution) {
-    return res.json({ correct: true, message: 'Correct! Well done!' });
+  // Read stored solution and timestamp locally, then clear immediately to prevent answer replay
+  const solution = Number(req.session.solution);
+  const issuedAt = typeof req.session.puzzleIssuedAt === 'number'
+    ? req.session.puzzleIssuedAt
+    : Date.now();
+  req.session.solution = null;
+  req.session.puzzleIssuedAt = null;
+
+  ensureGameSessionState(req.session);
+
+  const { guess } = req.body || {};
+  const parsedGuess = parseInt(guess, 10);
+
+  if (!Number.isNaN(parsedGuess) && parsedGuess === solution) {
+    const difficulty = req.session.difficulty;
+    const elapsedSeconds = Math.max(0, Math.floor((Date.now() - issuedAt) / 1000));
+    const remainingSeconds = Math.max(0, difficulty - elapsedSeconds);
+
+    req.session.streak += 1;
+    const streakBonus = req.session.streak > 1 ? (req.session.streak - 1) * 50 : 0;
+    const pointsEarned = 100 + (remainingSeconds * 2) + streakBonus;
+    req.session.score += pointsEarned;
+
+    return res.json({
+      correct: true,
+      message: 'Correct! Well done!',
+      pointsEarned,
+      totalScore: req.session.score,
+      streak: req.session.streak
+    });
   }
 
-  return res.json({ correct: false, message: `Incorrect! The correct answer was ${solution}` });
+  req.session.streak = 0;
+  req.session.lives = Math.max(0, (req.session.lives ?? INITIAL_LIVES) - 1);
+
+  return res.json({
+    correct: false,
+    message: `Incorrect! The correct answer was ${solution}`,
+    livesLeft: req.session.lives,
+    totalScore: req.session.score
+  });
 };
 
 /**
- * Controller method to save a game session score tied to the authenticated user
+ * Controller method to save authoritative server-verified score tied to authenticated user
  */
 exports.saveScore = (req, res) => {
-  // Extract score from request payload
-  const { score } = req.body;
-
-  // Retrieve authenticated username directly from server-side session cookie (Virtual Identity)
+  // Retrieve authenticated username directly from server-side session (Virtual Identity)
   const username = req.session.username;
 
-  // Parse numeric score safely and prevent negative values
-  const numericScore = Math.max(0, parseInt(score, 10) || 0);
+  // Strictly read score from server session and ignore any client-supplied req.body.score
+  const verifiedScore = Math.max(0, parseInt(req.session.score, 10) || 0);
+
+  // Reset run state immediately to prevent double-submission of the same finished game
+  req.session.score = 0;
+  req.session.streak = 0;
+  req.session.solution = null;
+  req.session.puzzleIssuedAt = null;
 
   // Parameterized SQL INSERT statement to prevent SQL injection
   const sql = 'INSERT INTO scores (username, score) VALUES (?, ?)';
 
-  // Insert score record into SQLite database
-  db.run(sql, [username, numericScore], function (err) {
+  // Insert verified score record into SQLite database
+  db.run(sql, [username, verifiedScore], function (err) {
     if (err) {
       console.error('Error saving score to database:', err.message);
       return res.status(500).json({ success: false, message: 'Database error saving score' });
@@ -102,7 +177,7 @@ exports.saveScore = (req, res) => {
       message: 'Score successfully recorded on leaderboard!',
       scoreId: this.lastID,
       username,
-      score: numericScore
+      score: verifiedScore
     });
   });
 };

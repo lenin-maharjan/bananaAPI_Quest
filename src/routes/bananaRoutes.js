@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Game and interoperability route configuration and security protection designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All route guards verified by the Author.
 //
 // External References & Documentation:
@@ -24,6 +24,9 @@ const bananaController = require('../controllers/bananaController');
 
 // Import authentication security middleware to guard protected game routes
 const requireAuth = require('../middleware/authMiddleware');
+
+// Map POST /api/game/start protected by requireAuth middleware to initialize authoritative server run state
+router.post('/game/start', requireAuth, bananaController.startGame);
 
 // Map GET /api/puzzle protected by requireAuth middleware
 router.get('/puzzle', requireAuth, bananaController.getPuzzle);

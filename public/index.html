@@ -6,7 +6,7 @@
   Authorship & AI Assistance Disclosure:
   - Arcade cabinet layout, view hierarchy, and responsive UI design created by the Author.
   - Implementation drafted and refined with generative AI assistance
-    (Gemini 3.8 / Google Antigravity IDE).
+    (Gemini / Google Antigravity IDE).
   - All DOM structures, accessibility attributes, and semantic hierarchy verified by the Author.
 
   External References & Documentation:
@@ -78,14 +78,14 @@
         <!-- Username Input Field -->
         <div class="form-group">
           <label for="username">&gt; AGENT TAG / USERNAME:</label>
-          <input type="text" id="username" placeholder="e.g. ARCADE_MASTER" autocomplete="username">
+          <input type="text" id="username" placeholder="e.g. ARCADE_MASTER (3-20 chars)" autocomplete="username">
         </div>
 
         <!-- Password Input Field -->
         <div class="form-group">
           <label for="password">&gt; SECURITY KEY / PASSWORD:</label>
           <div class="password-input-wrapper">
-            <input type="password" id="password" placeholder="******" autocomplete="current-password">
+            <input type="password" id="password" placeholder="8+ chars (letters &amp; numbers)" autocomplete="current-password">
             <button type="button" id="toggle-password-btn" class="password-toggle-btn" title="Toggle password visibility">👁️</button>
           </div>
         </div>
@@ -98,7 +98,7 @@
 
         <!-- Helpful Quick-Start Hint -->
         <div class="auth-helper-pill">
-          💡 First time playing? Type your desired username &amp; password, then press <strong>[NEW REGISTER]</strong>!
+          💡 New agent? Use 3–20 letters/numbers/_ and an 8+ char password with a letter &amp; number, then press <strong>[NEW REGISTER]</strong>!
         </div>
 
         <!-- Authentication feedback box -->
