@@ -25,9 +25,9 @@
   --arcade-red: #ff3131;
   --dos-green: #00ff66;
 
-  /* Typography */
-  --font-arcade: 'Press Start 2P', monospace;
-  --font-dos: 'VT323', monospace;
+  /* Typography (with clean system monospace fallbacks for offline play) */
+  --font-arcade: 'Press Start 2P', 'Courier New', monospace;
+  --font-dos: 'VT323', 'Consolas', 'Courier New', monospace;
 }
 
 /* Global Reset */
@@ -796,7 +796,7 @@ button:disabled {
 .marquee-mute-btn {
   background: #111;
   color: var(--arcade-yellow);
-  font-family: 'Press Start 2P', monospace;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
   font-size: 0.58rem;
   padding: 8px 12px;
   border: 2px solid var(--arcade-yellow);
@@ -821,7 +821,7 @@ button:disabled {
 
 /* Interoperability Status Pill */
 .api-status-pill {
-  font-family: 'Press Start 2P', monospace;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
   font-size: 0.58rem;
   padding: 8px 14px;
   border-radius: 6px;
@@ -859,7 +859,7 @@ button:disabled {
 
 /* Combo Streak Multiplier Badge */
 .streak-badge {
-  font-family: 'Press Start 2P', monospace;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
   font-size: 0.62rem;
   padding: 10px 14px;
   border-radius: 6px;
@@ -947,7 +947,7 @@ button:disabled {
   top: -24px;
   left: 50%;
   transform: translateX(-50%);
-  font-family: 'Press Start 2P', monospace;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
   font-size: 1.15rem;
   color: var(--arcade-yellow);
   text-shadow: 0 0 12px var(--arcade-yellow), 0 0 24px #ff9900;
@@ -1026,7 +1026,7 @@ body.no-scanlines {
 }
 
 .setting-label {
-  font-family: 'Press Start 2P', monospace;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
   font-size: 0.58rem;
   color: #cbd5e1;
   letter-spacing: 0.5px;
@@ -1034,7 +1034,7 @@ body.no-scanlines {
 }
 
 .setting-btn {
-  font-family: 'Press Start 2P', monospace;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
   font-size: 0.55rem;
   padding: 8px 12px;
   border-radius: 4px;
@@ -1093,7 +1093,7 @@ body.no-scanlines {
 
 /* Custom 8-bit Select */
 .arcade-select {
-  font-family: 'Press Start 2P', monospace;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
   font-size: 0.55rem;
   background: #0f172a;
   color: var(--arcade-green);
@@ -1113,7 +1113,7 @@ body.no-scanlines {
 /* Save & Close Button */
 .settings-save-btn {
   width: 100%;
-  font-family: 'Press Start 2P', monospace;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
   font-size: 0.76rem;
   padding: 16px;
   background: linear-gradient(to bottom, #39ff14, #229910);

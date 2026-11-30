@@ -324,6 +324,23 @@ async function runSmokeTests() {
       const fallbackData = await fallbackRes.json();
       assert.strictEqual(fallbackData.success, true);
       assert.strictEqual(fallbackData.source, 'FALLBACK_CACHE');
+      assert(
+        typeof fallbackData.question === 'string' && fallbackData.question.startsWith('/assets/fallback/'),
+        `Fallback puzzle question must use local /assets/fallback/ path, got: ${fallbackData.question}`
+      );
+      pass(`Fallback cache serves local asset path (${fallbackData.question}) with HTTP 200`);
+
+      // Verify local Express static server delivers that offline asset with image/* MIME type
+      const assetRes = await fetch(`${baseUrl}${fallbackData.question}`);
+      assert.strictEqual(assetRes.status, 200, `Expected HTTP 200 for ${fallbackData.question}`);
+      const assetMime = assetRes.headers.get('content-type') || '';
+      assert(
+        assetMime.includes('image/png') || assetMime.includes('image/svg+xml') || assetMime.startsWith('image/'),
+        `Expected image/png or image/svg+xml MIME type for ${fallbackData.question}, got: ${assetMime}`
+      );
+      const assetBuf = Buffer.from(await assetRes.arrayBuffer());
+      assert(assetBuf.length > 0, 'Local fallback puzzle asset must not be empty');
+      pass(`Express serves local fallback asset ${fallbackData.question} (HTTP 200, ${assetMime})`);
 
       const matchedPuzzle = FALLBACK_PUZZLE_BANK.find((p) => p.question === fallbackData.question);
       assert(matchedPuzzle, 'Fallback puzzle URL must exist in FALLBACK_PUZZLE_BANK');
