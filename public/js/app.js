@@ -10,7 +10,7 @@
 // - All logic manually reviewed, debugged, and verified by the Author.
 //
 // External References & Documentation:
-// - DOM CustomEvent (Pub/Sub): https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent
+// - EventTarget / CustomEvent (Pub/Sub): https://developer.mozilla.org/en-US/docs/Web/API/EventTarget
 // - Fetch API: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API
 // ====================================================
 
@@ -19,8 +19,15 @@ import * as api from './api.js';
 import * as ui from './ui.js';
 import * as settings from './settings.js';
 import * as gameState from './gameState.js';
+import { emitEvent, onEvent } from './eventBus.js';
 
 const on = (el, evt, fn) => el && el.addEventListener(evt, fn);
+let lastApiSource = null;
+
+function notifyApiModeToast(isOffline) {
+  lastApiSource = isOffline ? 'FALLBACK_CACHE' : 'LIVE_MARCCONRAD';
+  ui.showToast(isOffline ? 'OFFLINE CACHE ENGAGED — PLAYING LOCAL BACKUP' : 'CONNECTED TO LIVE BANANA API', isOffline ? 'warning' : 'info');
+}
 
 // --- Settings & UI Synchronization ---
 function syncSettingsUI() {
@@ -31,30 +38,19 @@ function syncSettingsUI() {
   ui.applySettingsToUI(cur, !cur.sfxEnabled, cur.simulateOutage);
 }
 
-function initSettings() {
-  settings.loadSavedSettings();
-  syncSettingsUI();
-}
-
-function toggleSfx() {
-  const sfx = settings.toggleSfxEnabled();
-  settings.saveSettingsToStorage();
-  syncSettingsUI();
-  return sfx;
-}
+const initSettings = () => { settings.loadSavedSettings(); syncSettingsUI(); };
+const toggleSfx = () => { const sfx = settings.toggleSfxEnabled(); settings.saveSettingsToStorage(); syncSettingsUI(); return sfx; };
 
 // --- Leaderboard & Session Management ---
 async function refreshLeaderboard() {
-  try {
-    const data = await api.fetchLeaderboard();
-    if (data.success) ui.renderLeaderboard(data.leaderboard);
-  } catch (err) { console.error('Failed to fetch leaderboard:', err); }
+  try { const data = await api.fetchLeaderboard(); if (data.success) ui.renderLeaderboard(data.leaderboard); }
+  catch (err) { console.error('Failed to fetch leaderboard:', err); }
 }
 
 async function checkExistingSession() {
   try {
     const res = await api.checkSession();
-    if (res.loggedIn) window.dispatchEvent(new CustomEvent('auth-success', { detail: { username: res.username, reconnected: true } }));
+    if (res.loggedIn) emitEvent('auth-success', { username: res.username, reconnected: true });
     else ui.switchView('login');
   } catch { ui.switchView('login'); }
 }
@@ -63,21 +59,15 @@ async function performLogout() {
   audio.playArcadeSound('click');
   try { await api.logout(); } catch (err) { console.error('Logout error:', err); }
   gameState.stopTimerInterval();
-  window.dispatchEvent(new CustomEvent('auth-logout', { detail: { status: 'SESSION_DESTROYED' } }));
+  emitEvent('auth-logout', { status: 'SESSION_DESTROYED' });
 }
 
 // --- Gameplay Flow ---
 async function startArcadeRun(mode) {
   const difficulty = settings.getTimerDifficulty();
   gameState.resetRunState(difficulty);
-  try {
-    await api.startGame(difficulty);
-  } catch (err) {
-    console.error('Failed to initialize server run state:', err);
-  }
-  window.dispatchEvent(new CustomEvent('game-start', {
-    detail: { mode, player: ui.dashUserSpan ? ui.dashUserSpan.textContent : 'PLAYER_1', timestamp: Date.now() }
-  }));
+  try { await api.startGame(difficulty); } catch (err) { console.error('Failed to initialize server run state:', err); }
+  emitEvent('game-start', { mode, player: ui.dashUserSpan?.textContent || 'PLAYER_1', timestamp: Date.now() });
   loadPuzzle();
 }
 
@@ -85,8 +75,8 @@ function startRoundTimer() {
   ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
   gameState.startTimerInterval(
     settings.getTimerDifficulty(),
-    (sec) => window.dispatchEvent(new CustomEvent('timer-tick', { detail: { seconds: sec } })),
-    () => window.dispatchEvent(new CustomEvent('timer-expired', { detail: { status: 'TIMEOUT' } }))
+    (sec) => emitEvent('timer-tick', { seconds: sec }),
+    () => emitEvent('timer-expired', { status: 'TIMEOUT' })
   );
 }
 
@@ -102,9 +92,11 @@ async function loadPuzzle() {
   try {
     const data = await api.fetchPuzzle(outage);
     if (data.nextQuestionHint) new Image().src = data.nextQuestionHint;
-    window.dispatchEvent(new CustomEvent('puzzle-loaded', {
-      detail: { imageUrl: data.question, source: data.source || 'LIVE_MARCCONRAD', prefetched: data.prefetched }
-    }));
+    emitEvent('puzzle-loaded', {
+      imageUrl: data.question,
+      source: data.source || 'LIVE_MARCCONRAD',
+      prefetched: data.prefetched
+    });
   } catch {
     ui.setPuzzleLoading(false);
     ui.messageBox.style.color = 'var(--arcade-red)';
@@ -127,7 +119,7 @@ function handleCorrectGuess(detail) {
   const bonus = streak > 1 ? `+${pointsEarned} PTS (${streak}X COMBO!)` : `+${pointsEarned} PTS!`;
   ui.showFloatingPoints(bonus);
   if (streak >= 2) audio.playArcadeSound('streak');
-  window.dispatchEvent(new CustomEvent('streak-updated', { detail: { streak, totalScore: newScore } }));
+  emitEvent('streak-updated', { streak, totalScore: newScore });
   ui.submitGuessBtn.disabled = ui.guessInput.disabled = true;
   ui.messageBox.style.color = 'var(--arcade-green)';
   ui.messageBox.textContent = `★ ${detail.message} ${bonus} NEXT IN 1.5S ★`;
@@ -139,7 +131,7 @@ function handleIncorrectGuess(detail) {
   gameState.resetStreak();
   ui.updateStreakDisplay(0);
   ui.triggerScreenShake(settings.isVfxEnabled());
-  window.dispatchEvent(new CustomEvent('streak-updated', { detail: { streak: 0, reset: true } }));
+  emitEvent('streak-updated', { streak: 0, reset: true });
   const livesLeft = gameState.setLives(detail.livesLeft ?? Math.max(0, gameState.getLives() - 1));
   if (detail.totalScore !== undefined) ui.updateScoreDisplay(gameState.setScore(detail.totalScore));
   ui.updateLivesDisplay(livesLeft);
@@ -153,18 +145,18 @@ function handleIncorrectGuess(detail) {
   } else {
     gameState.clearAutoAdvance();
     ui.messageBox.textContent = '💀 GAME OVER! ZERO LIVES REMAINING.';
-    window.dispatchEvent(new CustomEvent('game-over', { detail: { reason: 'OUT_OF_LIVES', finalScore: gameState.getScore(), timestamp: Date.now() } }));
+    emitEvent('game-over', { reason: 'OUT_OF_LIVES', finalScore: gameState.getScore(), timestamp: Date.now() });
   }
 }
 
-// --- Custom Event Subscribers (Observer Pattern) ---
-window.addEventListener('timer-tick', (e) => {
+// --- Custom Event Subscribers (Isolated EventTarget Pub/Sub) ---
+onEvent('timer-tick', (e) => {
   const isPanic = e.detail.seconds <= 10 && e.detail.seconds > 0;
   ui.updateTimerDisplay(e.detail.seconds, isPanic);
   if (isPanic) audio.playArcadeSound('tick');
 });
 
-window.addEventListener('timer-expired', () => {
+onEvent('timer-expired', () => {
   ui.updateTimerDisplay(0, false);
   if (ui.timerDisplay) ui.timerDisplay.textContent = 'TIME EXPIRED!';
   gameState.setLives(0);
@@ -173,10 +165,10 @@ window.addEventListener('timer-expired', () => {
   ui.updateStreakDisplay(0);
   ui.submitGuessBtn.disabled = ui.guessInput.disabled = true;
   ui.triggerScreenShake(settings.isVfxEnabled());
-  window.dispatchEvent(new CustomEvent('game-over', { detail: { reason: 'TIME_EXPIRED', finalScore: gameState.getScore(), timestamp: Date.now() } }));
+  emitEvent('game-over', { reason: 'TIME_EXPIRED', finalScore: gameState.getScore(), timestamp: Date.now() });
 });
 
-window.addEventListener('auth-success', (e) => {
+onEvent('auth-success', (e) => {
   ui.switchView('dashboard');
   refreshLeaderboard();
   if (ui.dashUserSpan) ui.dashUserSpan.textContent = e.detail.username;
@@ -184,7 +176,7 @@ window.addEventListener('auth-success', (e) => {
   if (ui.authMessage) ui.authMessage.textContent = '';
 });
 
-window.addEventListener('auth-logout', () => {
+onEvent('auth-logout', () => {
   ui.switchView('login');
   ui.puzzleImg?.classList.add('hidden');
   ui.guessContainer?.classList.add('hidden');
@@ -194,7 +186,7 @@ window.addEventListener('auth-logout', () => {
   ui.timerDisplay?.classList.remove('panic-pulse');
 });
 
-window.addEventListener('puzzle-loaded', (e) => {
+onEvent('puzzle-loaded', (e) => {
   gameState.clearAutoAdvance();
   if (ui.puzzleImg) {
     ui.puzzleImg.onload = ui.puzzleImg.onerror = () => { ui.setPuzzleLoading(false); ui.puzzleImg.classList.remove('hidden'); };
@@ -206,12 +198,16 @@ window.addEventListener('puzzle-loaded', (e) => {
   ui.guessInput.focus();
   ui.timerDisplay?.classList.remove('panic-pulse');
   startRoundTimer();
-  ui.updateApiStatusPill(e.detail.source, settings.isSimulateOutage());
+  const source = e.detail.source || 'LIVE_MARCCONRAD';
+  if (source === 'FALLBACK_CACHE' && lastApiSource !== 'FALLBACK_CACHE') notifyApiModeToast(true);
+  else if (source !== 'FALLBACK_CACHE' && lastApiSource === 'FALLBACK_CACHE') notifyApiModeToast(false);
+  else lastApiSource = source;
+  ui.updateApiStatusPill(source, settings.isSimulateOutage());
 });
 
-window.addEventListener('guess-evaluated', (e) => (e.detail.correct ? handleCorrectGuess : handleIncorrectGuess)(e.detail));
+onEvent('guess-evaluated', (e) => (e.detail.correct ? handleCorrectGuess : handleIncorrectGuess)(e.detail));
 
-window.addEventListener('game-start', () => {
+onEvent('game-start', () => {
   gameState.resetRunState(settings.getTimerDifficulty());
   ui.updateLivesDisplay(gameState.getLives());
   ui.updateScoreDisplay(gameState.getScore());
@@ -219,7 +215,7 @@ window.addEventListener('game-start', () => {
   ui.timerDisplay?.classList.remove('panic-pulse');
 });
 
-window.addEventListener('game-over', async (e) => {
+onEvent('game-over', async (e) => {
   audio.playArcadeSound('gameover');
   ui.timerDisplay?.classList.remove('panic-pulse');
   gameState.resetStreak();
@@ -231,13 +227,13 @@ window.addEventListener('game-over', async (e) => {
       finalScore = data.score ?? finalScore;
       gameState.setScore(finalScore);
       ui.updateScoreDisplay(finalScore);
-      window.dispatchEvent(new CustomEvent('score-saved', { detail: { score: finalScore, dbRecord: data.scoreId, username: data.username } }));
+      emitEvent('score-saved', { score: finalScore, dbRecord: data.scoreId, username: data.username });
     }
   } catch (err) { console.error('Failed to persist score:', err); }
   ui.showGameOverModal(finalScore);
 });
 
-window.addEventListener('score-saved', (e) => {
+onEvent('score-saved', (e) => {
   const saved = e.detail.score || 0;
   const high = parseInt(ui.marqueeHigh ? ui.marqueeHigh.textContent : '0', 10) || 0;
   if (saved > high && ui.marqueeHigh) ui.marqueeHigh.textContent = String(saved).padStart(4, '0');
@@ -245,7 +241,7 @@ window.addEventListener('score-saved', (e) => {
 
 // --- DOM Event Wiring ---
 on(ui.sfxToggleBtn, 'click', () => { if (toggleSfx()) audio.playArcadeSound('coin'); });
-on(ui.apiStatusPill, 'click', () => { gameState.clearAutoAdvance(); settings.toggleSimulateOutage(); settings.saveSettingsToStorage(); syncSettingsUI(); audio.playArcadeSound('click'); loadPuzzle(); });
+on(ui.apiStatusPill, 'click', () => { gameState.clearAutoAdvance(); const outage = settings.toggleSimulateOutage(); settings.saveSettingsToStorage(); syncSettingsUI(); audio.playArcadeSound('click'); notifyApiModeToast(outage); loadPuzzle(); });
 on(ui.settingsBtn, 'click', () => { audio.playArcadeSound('click'); syncSettingsUI(); ui.showSettingsModal(); });
 on(ui.settingsCloseX, 'click', () => { audio.playArcadeSound('click'); ui.hideSettingsModal(); });
 on(ui.settingsModal, 'click', (e) => e.target === ui.settingsModal && (audio.playArcadeSound('click'), ui.hideSettingsModal()));
@@ -255,7 +251,7 @@ on(ui.settingVolumeSlider, 'change', () => audio.playArcadeSound('click'));
 on(ui.settingDifficultySelect, 'change', (e) => { settings.updateSetting('timerDifficulty', +e.target.value); audio.playArcadeSound('click'); });
 on(ui.settingCrtToggle, 'click', () => { settings.toggleCrtEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
 on(ui.settingVfxToggle, 'click', () => { settings.toggleVfxEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
-on(ui.settingApiToggle, 'click', () => { gameState.clearAutoAdvance(); settings.toggleSimulateOutage(); syncSettingsUI(); audio.playArcadeSound('click'); if (ui.gameSection && !ui.gameSection.classList.contains('hidden')) loadPuzzle(); });
+on(ui.settingApiToggle, 'click', () => { gameState.clearAutoAdvance(); const outage = settings.toggleSimulateOutage(); syncSettingsUI(); audio.playArcadeSound('click'); notifyApiModeToast(outage); if (ui.gameSection && !ui.gameSection.classList.contains('hidden')) loadPuzzle(); });
 on(ui.settingsSaveBtn, 'click', () => { settings.saveSettingsToStorage(); ui.hideSettingsModal(); audio.playArcadeSound('coin'); });
 
 on(ui.modalRetryBtn, 'click', () => { audio.playArcadeSound('coin'); ui.hideGameOverModal(); startArcadeRun('ARCADE_RETRY'); });
@@ -305,7 +301,7 @@ async function submitAuth(isLogin) {
     const data = isLogin ? await api.login(u, p) : await api.register(u, p);
     ui.authMessage.style.color = data.success ? 'var(--arcade-green)' : 'var(--arcade-red)';
     ui.authMessage.textContent = data.message || (data.success ? (isLogin ? '' : 'REGISTERED') : 'FAILED');
-    if (data.success) window.dispatchEvent(new CustomEvent(isLogin ? 'auth-success' : 'auth-register', { detail: { username: u, ...data } }));
+    if (data.success) emitEvent(isLogin ? 'auth-success' : 'auth-register', { username: u, ...data });
   } catch { ui.authMessage.style.color = 'var(--arcade-red)'; ui.authMessage.textContent = 'NETWORK ERROR DURING AUTHENTICATION'; }
 }
 
@@ -324,9 +320,10 @@ on(ui.submitGuessBtn, 'click', async () => {
   ui.submitGuessBtn.disabled = ui.guessInput.disabled = true;
   try {
     const res = await api.checkAnswer(guess);
-    window.dispatchEvent(new CustomEvent('guess-evaluated', { detail: { guess: parseInt(guess, 10), ...res } }));
+    emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res });
   } catch (err) {
     console.error('Answer check error:', err);
+    ui.showToast('CONNECTION INTERRUPTED — PLEASE RETRY', 'error');
     ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
   } finally { gameState.setIsSubmitting(false); }
 });
