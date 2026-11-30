@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Procedural Web Audio API sound generator and sound profiles designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All synthesizer oscillators and gain envelopes verified by the Author.
 //
 // External References & Documentation:
@@ -17,12 +17,13 @@ export let audioCtx = null;
 export let masterGainNode = null;
 let isAudioMuted = false;
 let sfxEnabled = true;
+let currentVolume = 80;
 
 /**
  * Initializes or wakes up the Web Audio API AudioContext and Master Gain Node
- * @param {number} [volumePercent=80] - Current volume level 0 to 100
+ * @param {number} [volumePercent=currentVolume] - Current volume level 0 to 100
  */
-export function ensureAudioContext(volumePercent = 80) {
+export function ensureAudioContext(volumePercent = currentVolume) {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     masterGainNode = audioCtx.createGain();
@@ -31,7 +32,7 @@ export function ensureAudioContext(volumePercent = 80) {
   if (audioCtx.state === 'suspended') {
     audioCtx.resume();
   }
-  const vol = (volumePercent / 100);
+  const vol = Math.max(0, Math.min(100, volumePercent)) / 100;
   masterGainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
 }
 
@@ -40,9 +41,10 @@ export function ensureAudioContext(volumePercent = 80) {
  * @param {number} volumePercent - Value between 0 and 100
  */
 export function setAudioVolume(volumePercent) {
+  const parsed = parseInt(volumePercent, 10);
+  currentVolume = Number.isNaN(parsed) ? 80 : Math.max(0, Math.min(100, parsed));
   if (audioCtx && masterGainNode) {
-    const vol = Math.max(0, Math.min(100, volumePercent)) / 100;
-    masterGainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+    masterGainNode.gain.setValueAtTime(currentVolume / 100, audioCtx.currentTime);
   }
 }
 
@@ -74,7 +76,7 @@ export function playArcadeSound(type, options = {}) {
   if (muted || !enabled) return;
 
   try {
-    ensureAudioContext(options.volume !== undefined ? options.volume : 80);
+    ensureAudioContext(options.volume !== undefined ? options.volume : currentVolume);
     const now = audioCtx.currentTime;
 
     // TYPE 1: CLICK / TACTILE KEYPAD BUTTON

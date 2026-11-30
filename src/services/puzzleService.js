@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Pre-fetch queue producer-consumer pattern and failover strategy designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All network timeouts, queue synchronization, and fallback logic verified by the Author.
 //
 // External References & Documentation:

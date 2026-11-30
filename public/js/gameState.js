@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Architecture, run-state lifecycle, and scoring economy designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All logic manually reviewed, debugged, and verified by the Author.
 //
 // External References & Documentation:
@@ -144,3 +144,4 @@ export const setIsLoading = (val) => { isLoadingPuzzle = Boolean(val); };
 
 export const isSubmittingGuess = () => isSubmitting;
 export const setIsSubmitting = (val) => { isSubmitting = Boolean(val); };
+
