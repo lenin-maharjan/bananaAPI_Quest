@@ -99,13 +99,10 @@ async function loadPuzzle() {
       source: data.source || 'LIVE_MARCCONRAD',
       prefetched: data.prefetched
     });
-  } catch {
+  } catch (err) {
     ui.setPuzzleLoading(false);
-    ui.messageBox.style.color = 'var(--arcade-red)';
-    ui.messageBox.textContent = 'ERROR LOADING PUZZLE';
-  } finally {
-    gameState.setIsLoading(false);
-  }
+    if (!err?.isAuthExpired) { ui.messageBox.style.color = 'var(--arcade-red)'; ui.messageBox.textContent = 'ERROR LOADING PUZZLE'; }
+  } finally { gameState.setIsLoading(false); }
 }
 
 function handleCorrectGuess(detail) {
@@ -178,7 +175,11 @@ onEvent('auth-success', (e) => {
   if (ui.authMessage) ui.authMessage.textContent = '';
 });
 
-onEvent('auth-logout', () => {
+function resetToLoginView() {
+  gameState.clearAutoAdvance();
+  gameState.stopTimerInterval();
+  ui.hideGameOverModal();
+  ui.hideSettingsModal();
   ui.switchView('login');
   ui.puzzleImg?.classList.add('hidden');
   ui.guessContainer?.classList.add('hidden');
@@ -186,7 +187,10 @@ onEvent('auth-logout', () => {
   gameState.resetStreak();
   ui.updateStreakDisplay(0);
   ui.timerDisplay?.classList.remove('panic-pulse');
-});
+}
+
+onEvent('auth-logout', resetToLoginView);
+onEvent('auth-expired', () => { resetToLoginView(); ui.showToast('SESSION EXPIRED — PLEASE LOG IN AGAIN', 'warning'); });
 
 onEvent('puzzle-loaded', (e) => {
   gameState.clearAutoAdvance();
@@ -325,7 +329,9 @@ on(ui.submitGuessBtn, 'click', async () => {
     emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res });
   } catch (err) {
     console.error('Answer check error:', err);
-    ui.showToast('CONNECTION INTERRUPTED — PLEASE RETRY', 'error');
+    if (!err?.isAuthExpired) {
+      ui.showToast('CONNECTION INTERRUPTED — PLEASE RETRY', 'error');
+    }
     ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
   } finally { gameState.setIsSubmitting(false); }
 });

@@ -213,7 +213,7 @@
         </div>
 
         <!-- Fixed-Height Feedback Banner (Directly Below Puzzle) -->
-        <div id="message-box"></div>
+        <div id="message-box" aria-live="polite"></div>
 
         <!-- TACTILE 0-9 ARCADE BUTTON KEYPAD CONTAINER -->
         <div id="guess-container" class="hidden">
@@ -259,7 +259,7 @@
   <!-- ==================================================== -->
   <!-- 90s GAME OVER / CONTINUE? POPUP MODAL                -->
   <!-- ==================================================== -->
-  <div id="game-over-modal" class="modal hidden">
+  <div id="game-over-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Game Over">
     <div class="modal-content">
       <h2 class="blink-text"
         style="color: var(--arcade-red); font-size: 1.25rem; text-shadow: 0 0 15px var(--arcade-red); margin-bottom: 14px;">
@@ -283,7 +283,7 @@
   <!-- ==================================================== -->
   <!-- 90s SYSTEM DIP SWITCHES // ARCADE SETTINGS MODAL     -->
   <!-- ==================================================== -->
-  <div id="settings-modal" class="modal hidden">
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="System DIP Switches Settings">
     <div class="modal-content settings-modal-content">
       <div class="settings-modal-header">
         <h2 style="color: var(--arcade-yellow); font-size: 0.95rem; letter-spacing: 1.5px; margin: 0;">

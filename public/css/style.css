@@ -1336,3 +1336,29 @@ body.no-scanlines {
     font-size: 0.95rem;
   }
 }
+
+/* ==================================================== */
+/* ACCESSIBILITY: REDUCED MOTION PREFERENCES            */
+/* ==================================================== */
+@media (prefers-reduced-motion: reduce) {
+  body {
+    background-image: none;
+    background-color: #0b0f19;
+  }
+
+  .blink-text,
+  .screen-shake,
+  .damage-flash,
+  .heal-flash,
+  .timer-badge.panic-pulse,
+  .api-status-pill.api-fallback,
+  .streak-badge.streak-fire,
+  .timer-bar-red,
+  .modal-content,
+  .settings-modal-content,
+  .arcade-toast,
+  .floating-points {
+    animation: none !important;
+    transition: none !important;
+  }
+}

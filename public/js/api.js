@@ -13,6 +13,31 @@
 // - Fetch API: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API
 // ====================================================
 
+import { emitEvent } from './eventBus.js';
+
+/**
+ * Shared protected fetch wrapper: detects HTTP 401 session expiration,
+ * emits 'auth-expired' on eventBus before throwing, and parses JSON safely.
+ * @param {string} url
+ * @param {RequestInit} [options]
+ * @param {string} [fallbackError='Request failed']
+ * @returns {Promise<any>}
+ */
+async function protectedFetchJson(url, options, fallbackError = 'Request failed') {
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    emitEvent('auth-expired', { endpoint: url, status: 401 });
+    const authErr = new Error(`HTTP 401: Session expired (${url})`);
+    authErr.isAuthExpired = true;
+    throw authErr;
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || `HTTP ${res.status}: ${fallbackError}`);
+  }
+  return await res.json();
+}
+
 /**
  * Checks for an active server-side virtual identity session
  * @returns {Promise<{ loggedIn: boolean, username?: string }>}
@@ -67,15 +92,11 @@ export async function logout() {
  * @returns {Promise<{ success: boolean, score: number, streak: number, lives: number, difficulty: number }>}
  */
 export async function startGame(difficulty = 45) {
-  const res = await fetch('/api/game/start', {
+  return protectedFetchJson('/api/game/start', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ difficulty })
-  });
-  if (!res.ok) {
-    throw new Error(`HTTP error ${res.status}: Failed to start game`);
-  }
-  return await res.json();
+  }, 'Failed to start game');
 }
 
 /**
@@ -85,11 +106,7 @@ export async function startGame(difficulty = 45) {
  */
 export async function fetchPuzzle(simulateOutage = false) {
   const query = simulateOutage ? '?simulateOutage=true' : '';
-  const res = await fetch('/api/puzzle' + query);
-  if (!res.ok) {
-    throw new Error(`HTTP error ${res.status}: Failed to fetch puzzle`);
-  }
-  return await res.json();
+  return protectedFetchJson('/api/puzzle' + query, undefined, 'Failed to fetch puzzle');
 }
 
 /**
@@ -98,16 +115,11 @@ export async function fetchPuzzle(simulateOutage = false) {
  * @returns {Promise<{ correct: boolean, message: string, pointsEarned?: number, totalScore?: number, streak?: number, livesLeft?: number }>}
  */
 export async function checkAnswer(guess) {
-  const res = await fetch('/api/check-answer', {
+  return protectedFetchJson('/api/check-answer', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ guess })
-  });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || `HTTP ${res.status}: Failed to check answer`);
-  }
-  return await res.json();
+  }, 'Failed to check answer');
 }
 
 /**
@@ -115,12 +127,11 @@ export async function checkAnswer(guess) {
  * @returns {Promise<{ success: boolean, message?: string, scoreId?: number, username?: string, score?: number }>}
  */
 export async function submitScore() {
-  const res = await fetch('/api/score', {
+  return protectedFetchJson('/api/score', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({})
-  });
-  return await res.json();
+  }, 'Failed to save score');
 }
 
 /**
@@ -128,6 +139,5 @@ export async function submitScore() {
  * @returns {Promise<{ success: boolean, leaderboard: Array<{ username: string, high_score: number }> }>}
  */
 export async function fetchLeaderboard() {
-  const res = await fetch('/api/leaderboard');
-  return await res.json();
+  return protectedFetchJson('/api/leaderboard', undefined, 'Failed to fetch leaderboard');
 }
