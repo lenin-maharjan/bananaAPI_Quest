@@ -72,9 +72,11 @@ async function startArcadeRun(mode) {
 }
 
 function startRoundTimer() {
+  const maxSeconds = settings.getTimerDifficulty();
   ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
+  ui.updateTimerDisplay(maxSeconds, false, maxSeconds);
   gameState.startTimerInterval(
-    settings.getTimerDifficulty(),
+    maxSeconds,
     (sec) => emitEvent('timer-tick', { seconds: sec }),
     () => emitEvent('timer-expired', { status: 'TIMEOUT' })
   );
@@ -97,13 +99,10 @@ async function loadPuzzle() {
       source: data.source || 'LIVE_MARCCONRAD',
       prefetched: data.prefetched
     });
-  } catch {
+  } catch (err) {
     ui.setPuzzleLoading(false);
-    ui.messageBox.style.color = 'var(--arcade-red)';
-    ui.messageBox.textContent = 'ERROR LOADING PUZZLE';
-  } finally {
-    gameState.setIsLoading(false);
-  }
+    if (!err?.isAuthExpired) { ui.messageBox.style.color = 'var(--arcade-red)'; ui.messageBox.textContent = 'ERROR LOADING PUZZLE'; }
+  } finally { gameState.setIsLoading(false); }
 }
 
 function handleCorrectGuess(detail) {
@@ -152,12 +151,12 @@ function handleIncorrectGuess(detail) {
 // --- Custom Event Subscribers (Isolated EventTarget Pub/Sub) ---
 onEvent('timer-tick', (e) => {
   const isPanic = e.detail.seconds <= 10 && e.detail.seconds > 0;
-  ui.updateTimerDisplay(e.detail.seconds, isPanic);
+  ui.updateTimerDisplay(e.detail.seconds, isPanic, settings.getTimerDifficulty());
   if (isPanic) audio.playArcadeSound('tick');
 });
 
 onEvent('timer-expired', () => {
-  ui.updateTimerDisplay(0, false);
+  ui.updateTimerDisplay(0, false, settings.getTimerDifficulty());
   if (ui.timerDisplay) ui.timerDisplay.textContent = 'TIME EXPIRED!';
   gameState.setLives(0);
   gameState.resetStreak();
@@ -176,7 +175,11 @@ onEvent('auth-success', (e) => {
   if (ui.authMessage) ui.authMessage.textContent = '';
 });
 
-onEvent('auth-logout', () => {
+function resetToLoginView() {
+  gameState.clearAutoAdvance();
+  gameState.stopTimerInterval();
+  ui.hideGameOverModal();
+  ui.hideSettingsModal();
   ui.switchView('login');
   ui.puzzleImg?.classList.add('hidden');
   ui.guessContainer?.classList.add('hidden');
@@ -184,7 +187,10 @@ onEvent('auth-logout', () => {
   gameState.resetStreak();
   ui.updateStreakDisplay(0);
   ui.timerDisplay?.classList.remove('panic-pulse');
-});
+}
+
+onEvent('auth-logout', resetToLoginView);
+onEvent('auth-expired', () => { resetToLoginView(); ui.showToast('SESSION EXPIRED — PLEASE LOG IN AGAIN', 'warning'); });
 
 onEvent('puzzle-loaded', (e) => {
   gameState.clearAutoAdvance();
@@ -323,7 +329,9 @@ on(ui.submitGuessBtn, 'click', async () => {
     emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res });
   } catch (err) {
     console.error('Answer check error:', err);
-    ui.showToast('CONNECTION INTERRUPTED — PLEASE RETRY', 'error');
+    if (!err?.isAuthExpired) {
+      ui.showToast('CONNECTION INTERRUPTED — PLEASE RETRY', 'error');
+    }
     ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
   } finally { gameState.setIsSubmitting(false); }
 });
