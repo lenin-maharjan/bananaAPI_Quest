@@ -74,6 +74,7 @@ async function runSmokeTests() {
       '/js/app.js',
       '/js/api.js',
       '/js/audio.js',
+      '/js/eventBus.js',
       '/js/ui.js',
       '/js/settings.js',
       '/js/gameState.js'
@@ -92,6 +93,21 @@ async function runSmokeTests() {
       } catch (err) {
         fail(`Static module ${mod}`, err);
       }
+    }
+
+    try {
+      const { emitEvent, onEvent } = await import('../public/js/eventBus.js');
+      let seen = 0;
+      const off = onEvent('smoke-test-ping', (e) => {
+        if (e.detail && e.detail.ok === true) seen++;
+      });
+      emitEvent('smoke-test-ping', { ok: true });
+      off();
+      emitEvent('smoke-test-ping', { ok: true });
+      assert.strictEqual(seen, 1, 'Expected EventTarget bus listener to receive 1 event prior to unsubscribe');
+      pass('Isolated EventTarget Pub/Sub module emits events and cleanly unsubscribes');
+    } catch (err) {
+      fail('EventBus Pub/Sub behavior', err);
     }
 
     try {
