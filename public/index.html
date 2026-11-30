@@ -191,6 +191,11 @@
           <div id="streak-display" class="timer-badge streak-badge hud-streak">STREAK: 0X</div>
         </div>
 
+        <!-- Visual Pixel Timer Progress Bar -->
+        <div class="timer-bar-track" aria-hidden="true">
+          <div id="timer-bar-fill" class="timer-bar-fill timer-bar-green" style="width: 100%;"></div>
+        </div>
+
         <!-- Floating Points Popup Container -->
         <div id="floating-score-container" class="floating-score-container"></div>
 
@@ -198,7 +203,7 @@
         <div class="puzzle-monitor-frame">
           <div class="puzzle-monitor-glass">
             <div id="puzzle-loading-indicator" class="puzzle-loading-state hidden">
-              <span class="blink-text">⚡ DECODING PUZZLE MATRIX...</span>
+              <span class="blink-text">⚡ DECODING PUZZLE...</span>
             </div>
             <img id="puzzle-img" src="" alt="Arcade Banana Math Puzzle" class="hidden">
           </div>
@@ -243,6 +248,11 @@
       </section>
 
     </main>
+
+    <!-- Subtle Cabinet Bezel Controls Legend -->
+    <footer class="cabinet-controls-legend" aria-label="Cabinet keyboard shortcuts">
+      [0-9] INSTANT GUESS &nbsp;&bull;&nbsp; [F] TOGGLE API FAILOVER &nbsp;&bull;&nbsp; [ESC] CLOSE MODAL
+    </footer>
 
   </div>
 

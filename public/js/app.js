@@ -72,9 +72,11 @@ async function startArcadeRun(mode) {
 }
 
 function startRoundTimer() {
+  const maxSeconds = settings.getTimerDifficulty();
   ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
+  ui.updateTimerDisplay(maxSeconds, false, maxSeconds);
   gameState.startTimerInterval(
-    settings.getTimerDifficulty(),
+    maxSeconds,
     (sec) => emitEvent('timer-tick', { seconds: sec }),
     () => emitEvent('timer-expired', { status: 'TIMEOUT' })
   );
@@ -152,12 +154,12 @@ function handleIncorrectGuess(detail) {
 // --- Custom Event Subscribers (Isolated EventTarget Pub/Sub) ---
 onEvent('timer-tick', (e) => {
   const isPanic = e.detail.seconds <= 10 && e.detail.seconds > 0;
-  ui.updateTimerDisplay(e.detail.seconds, isPanic);
+  ui.updateTimerDisplay(e.detail.seconds, isPanic, settings.getTimerDifficulty());
   if (isPanic) audio.playArcadeSound('tick');
 });
 
 onEvent('timer-expired', () => {
-  ui.updateTimerDisplay(0, false);
+  ui.updateTimerDisplay(0, false, settings.getTimerDifficulty());
   if (ui.timerDisplay) ui.timerDisplay.textContent = 'TIME EXPIRED!';
   gameState.setLives(0);
   gameState.resetStreak();

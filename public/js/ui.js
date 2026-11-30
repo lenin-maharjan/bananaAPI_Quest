@@ -40,6 +40,7 @@ export const leaderboardList = document.getElementById('leaderboard-list');
 export const currentUserSpan = document.getElementById('current-user');
 export const scoreDisplay = document.getElementById('score-display');
 export const timerDisplay = document.getElementById('timer-display');
+export const timerBarFill = document.getElementById('timer-bar-fill');
 export const livesDisplay = document.getElementById('lives-display');
 export const puzzleImg = document.getElementById('puzzle-img');
 export const puzzleLoadingIndicator = document.getElementById('puzzle-loading-indicator');
@@ -111,20 +112,36 @@ export function updateScoreDisplay(currentScore) {
 }
 
 /**
- * Updates the timer badge in the HUD with dynamic color stages
+ * Updates the timer badge and pixel progress bar in the HUD with dynamic color stages
  * @param {number} seconds
  * @param {boolean} [isPanic=false]
+ * @param {number} [maxSeconds=45]
  */
-export function updateTimerDisplay(seconds, isPanic = false) {
-  if (!timerDisplay) return;
-  timerDisplay.textContent = `TIME: ${seconds}s`;
-  timerDisplay.classList.remove('panic-pulse', 'timer-safe', 'timer-warn');
-  if (isPanic) {
-    timerDisplay.classList.add('panic-pulse');
-  } else if (seconds > 20) {
-    timerDisplay.classList.add('timer-safe');
-  } else {
-    timerDisplay.classList.add('timer-warn');
+export function updateTimerDisplay(seconds, isPanic = false, maxSeconds = 45) {
+  if (timerDisplay) {
+    timerDisplay.textContent = `TIME: ${seconds}s`;
+    timerDisplay.classList.remove('panic-pulse', 'timer-safe', 'timer-warn');
+    if (isPanic) {
+      timerDisplay.classList.add('panic-pulse');
+    } else if (seconds > 20) {
+      timerDisplay.classList.add('timer-safe');
+    } else {
+      timerDisplay.classList.add('timer-warn');
+    }
+  }
+
+  if (timerBarFill) {
+    const safeMax = Math.max(1, Number(maxSeconds) || 45);
+    const pct = Math.max(0, Math.min(100, (seconds / safeMax) * 100));
+    timerBarFill.style.width = `${pct}%`;
+    timerBarFill.classList.remove('timer-bar-green', 'timer-bar-yellow', 'timer-bar-red');
+    if (pct > 50) {
+      timerBarFill.classList.add('timer-bar-green');
+    } else if (pct >= 25) {
+      timerBarFill.classList.add('timer-bar-yellow');
+    } else {
+      timerBarFill.classList.add('timer-bar-red');
+    }
   }
 }
 
