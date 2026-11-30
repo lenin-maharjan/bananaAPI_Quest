@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Architecture, domain encapsulation, and storage contracts designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All logic manually reviewed, debugged, and verified by the Author.
 //
 // External References & Documentation:
@@ -97,7 +97,10 @@ export function setSettings(newSettings) {
 
 // Convenient typed getters
 export const isSfxEnabled = () => Boolean(currentSettings.sfxEnabled);
-export const getVolume = () => parseInt(currentSettings.volume, 10) || 80;
+export const getVolume = () => {
+  const parsed = parseInt(currentSettings.volume, 10);
+  return Number.isNaN(parsed) ? DEFAULT_SETTINGS.volume : Math.max(0, Math.min(100, parsed));
+};
 export const getTimerDifficulty = () => parseInt(currentSettings.timerDifficulty, 10) || 45;
 export const isCrtEnabled = () => Boolean(currentSettings.crtEnabled);
 export const isVfxEnabled = () => Boolean(currentSettings.vfxEnabled);
@@ -127,3 +130,4 @@ export function toggleVfxEnabled() {
   currentSettings.vfxEnabled = !currentSettings.vfxEnabled;
   return currentSettings.vfxEnabled;
 }
+

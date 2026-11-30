@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Database schema design, table relationships, and index strategy designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All SQL statements, constraints, and data flows verified by the Author.
 //
 // External References & Documentation:
@@ -20,10 +20,11 @@ const path = require('path');
 // Import sqlite3 with verbose debugging messages enabled
 const sqlite3 = require('sqlite3').verbose();
 
-// Construct absolute path to the database file in root directory (two levels up from src/models)
-const dbPath = path.join(__dirname, '../../database.sqlite');
+// Isolate automated tests in-memory so test runs never pollute database.sqlite
+const isTestEnv = process.env.NODE_ENV === 'test';
+const dbPath = isTestEnv ? ':memory:' : path.join(__dirname, '../../database.sqlite');
 
-// Open or automatically create the SQLite database file
+// Open or automatically create the SQLite database file (or :memory: in test mode)
 const db = new sqlite3.Database(dbPath, (err) => {
   // Check if an error occurred while connecting to the database
   if (err) {
@@ -31,7 +32,11 @@ const db = new sqlite3.Database(dbPath, (err) => {
     console.error('Database connection error:', err.message);
   } else {
     // Print success confirmation when connected to SQLite
-    console.log('Connected to local SQLite database (database.sqlite)');
+    console.log(
+      isTestEnv
+        ? 'Connected to isolated in-memory SQLite database (:memory:)'
+        : 'Connected to local SQLite database (database.sqlite)'
+    );
   }
 });
 

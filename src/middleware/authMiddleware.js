@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - Authentication interceptor and security boundary designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - Security gate logic verified by the Author.
 //
 // External References & Documentation:

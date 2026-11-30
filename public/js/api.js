@@ -6,7 +6,7 @@
 // Authorship & AI Assistance Disclosure:
 // - REST client service layer and asynchronous error handling designed by the Author.
 // - Implementation drafted and refactored with generative AI assistance
-//   (Gemini 3.8 / Google Antigravity IDE).
+//   (Gemini / Google Antigravity IDE).
 // - All API contracts and request/response payloads verified by the Author.
 //
 // External References & Documentation:
@@ -62,6 +62,23 @@ export async function logout() {
 }
 
 /**
+ * Initializes authoritative server-side game state (score, streak, lives, difficulty)
+ * @param {number} [difficulty=45]
+ * @returns {Promise<{ success: boolean, score: number, streak: number, lives: number, difficulty: number }>}
+ */
+export async function startGame(difficulty = 45) {
+  const res = await fetch('/api/game/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ difficulty })
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP error ${res.status}: Failed to start game`);
+  }
+  return await res.json();
+}
+
+/**
  * Fetches a banana puzzle from backend pre-fetch queue or fallback bank
  * @param {boolean} [simulateOutage=false]
  * @returns {Promise<{ question: string, source: string, prefetched: boolean, nextQuestionHint?: string }>}
@@ -78,7 +95,7 @@ export async function fetchPuzzle(simulateOutage = false) {
 /**
  * Validates player's guess against session solution on backend
  * @param {number|string} guess
- * @returns {Promise<{ correct: boolean, message: string }>}
+ * @returns {Promise<{ correct: boolean, message: string, pointsEarned?: number, totalScore?: number, streak?: number, livesLeft?: number }>}
  */
 export async function checkAnswer(guess) {
   const res = await fetch('/api/check-answer', {
@@ -94,15 +111,14 @@ export async function checkAnswer(guess) {
 }
 
 /**
- * Persists player final score into SQLite database
- * @param {number} score
+ * Persists server-verified player final score into SQLite database
  * @returns {Promise<{ success: boolean, message?: string, scoreId?: number, username?: string, score?: number }>}
  */
-export async function submitScore(score) {
+export async function submitScore() {
   const res = await fetch('/api/score', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ score })
+    body: JSON.stringify({})
   });
   return await res.json();
 }
