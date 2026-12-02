@@ -3,7 +3,7 @@
 **Author:** Lenin Maharjan  
 **Student ID:** 2425736  
 **Module:** CIS046-3 Software for Enterprise  
-**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.7.0`)  
+**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.8.0`)  
 
 ---
 
@@ -154,6 +154,7 @@ All features and audits follow Git Flow branching, Conventional Commits, and non
 | `v1.4.0` | UI polish: visual timer drain bar, anti-CLS puzzle frame, HTTP `401` expiry recovery & ARIA / reduced-motion accessibility |
 | `v1.6.0` | Home difficulty pills (`7340dcf`), lifecycle security/failover fixes (`0e44f0d`) & separate Easy/Normal/Hard SQLite leaderboards |
 | `v1.7.0` | Creative-developer 1994 hardware tabletop arcade cabinet & recessed CRT UI overhaul, 16x16 pixel-art SVGs, Sanwa keycap press sync & `Escape` modal UX |
+| `v1.8.0` | Precision `8px` hardware framing, CRT glass curvature vignette, live hardware telemetry bezel strip (`#tech-telemetry-bar` with RTT, buffer & SID status), stage counter (`#puzzle-round-badge`), live hit/miss banner countdowns & keycap visual feedback |
 
 ---
 

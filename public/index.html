@@ -315,6 +315,7 @@
             <!-- CRT Puzzle Viewport -->
             <div class="puzzle-monitor-frame">
               <div class="puzzle-monitor-glass">
+                <span id="puzzle-round-badge" class="puzzle-round-badge">ROUND 01</span>
                 <div id="puzzle-loading-indicator" class="puzzle-loading-state hidden">
                   <span class="blink-text">DECODING STAGE...</span>
                 </div>
@@ -353,6 +354,26 @@
           </section>
 
         </main>
+      </div>
+    </div>
+
+    <!-- Live Hardware Telemetry Strip -->
+    <div id="tech-telemetry-bar" class="tech-telemetry-bar" aria-label="Live hardware telemetry">
+      <div class="tele-item">
+        <span class="tele-key">LINK:</span>
+        <span id="tele-source" class="tele-val">STANDBY</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-key">BUFFER:</span>
+        <span id="tele-buffer" class="tele-val">--</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-key">RTT:</span>
+        <span id="tele-rtt" class="tele-val">-- ms</span>
+      </div>
+      <div class="tele-item">
+        <span class="tele-key">IDENTITY:</span>
+        <span id="tele-session" class="tele-val">GUEST</span>
       </div>
     </div>
 
