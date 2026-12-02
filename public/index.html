@@ -4,7 +4,7 @@
   Module: CIS046-3 Software for Enterprise AY 26/27
 
   Authorship & AI Assistance Disclosure:
-  - Arcade cabinet layout, view hierarchy, and responsive UI design created by the Author.
+  - 1994 16-bit arcade cabinet layout, view hierarchy, and pixel SVG sprites designed by the Author.
   - Implementation drafted and refined with generative AI assistance
     (Gemini / Google Antigravity IDE).
   - All DOM structures, accessibility attributes, and semantic hierarchy verified by the Author.
@@ -17,26 +17,21 @@
 <html lang="en">
 
 <head>
-  <!-- Character encoding standard -->
   <meta charset="UTF-8">
-  <!-- Responsive layout meta tag -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- Retro Arcade Page Title -->
-  <title>🍌 BANANA QUEST // 90s ARCADE CABINET EDITION</title>
+  <title>BANANA QUEST // 1994 ARCADE EDITION</title>
 
-  <!-- Import Google Fonts: 'Press Start 2P' (8-bit arcade headers) & 'VT323' (MS-DOS terminal text) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 
-  <!-- Link to external 90s Retro Arcade Cabinet stylesheet -->
   <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
 
   <!-- ==================================================== -->
-  <!-- 90s ARCADE TOP CABINET MARQUEE                       -->
+  <!-- 1994 ARCADE CABINET TOP MARQUEE                      -->
   <!-- ==================================================== -->
   <header class="marquee-header">
     <div class="marquee-stats-group">
@@ -45,322 +40,401 @@
         <span id="marquee-1up" class="marquee-val">0000</span>
       </div>
       <div class="marquee-item">
-        <span class="marquee-label">HIGH SCORE</span>
+        <span class="marquee-label">HI-SCORE</span>
         <span id="marquee-high" class="marquee-val">0500</span>
       </div>
       <div class="marquee-item">
-        <span class="marquee-label blink-text">INSERT COIN</span>
-        <span class="marquee-val" style="color: var(--arcade-green);">FREE PLAY</span>
+        <span class="marquee-label blink-text">CREDIT 01</span>
+        <span class="marquee-val marquee-freeplay">FREE PLAY</span>
       </div>
     </div>
-    <div class="cabinet-title">★ BANANA QUEST ARCADE ★</div>
+
+    <div class="cabinet-title">
+      <!-- 16x16 Pixel-Art Banana Sprite -->
+      <svg class="pixel-icon pixel-icon-lg" viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="10" y="1" width="3" height="2" fill="#78350f"/>
+        <rect x="9" y="3" width="3" height="2" fill="#d97706"/>
+        <rect x="8" y="4" width="4" height="3" fill="#f7d51d"/>
+        <rect x="6" y="6" width="5" height="4" fill="#f7d51d"/>
+        <rect x="4" y="8" width="6" height="4" fill="#f7d51d"/>
+        <rect x="2" y="10" width="6" height="3" fill="#f7d51d"/>
+        <rect x="1" y="11" width="2" height="2" fill="#78350f"/>
+        <rect x="8" y="7" width="3" height="2" fill="#fff8e7"/>
+        <rect x="4" y="12" width="4" height="1" fill="#d97706"/>
+      </svg>
+      <span>BANANA QUEST</span>
+    </div>
+
     <div class="marquee-controls-group">
-      <button id="sfx-toggle-btn" class="marquee-mute-btn" type="button" title="Quick toggle 8-bit sound effects">[🔊 SFX: ON]</button>
-      <button id="settings-btn" class="marquee-mute-btn" type="button" title="Open Arcade System Dip Switches &amp; Settings">[⚙️ SETTINGS]</button>
+      <button id="sfx-toggle-btn" class="marquee-mute-btn" type="button" title="Toggle arcade sound effects">
+        <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="6" width="3" height="4" fill="currentColor"/>
+          <rect x="5" y="4" width="2" height="8" fill="currentColor"/>
+          <rect x="7" y="2" width="2" height="12" fill="currentColor"/>
+          <rect x="11" y="5" width="1" height="6" fill="currentColor"/>
+          <rect x="13" y="3" width="1" height="10" fill="currentColor"/>
+        </svg>
+        <span class="btn-label">SFX: ON</span>
+      </button>
+      <button id="settings-btn" class="marquee-mute-btn" type="button" title="Open Game Options">
+        <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="6" y="1" width="4" height="2" fill="currentColor"/>
+          <rect x="6" y="13" width="4" height="2" fill="currentColor"/>
+          <rect x="1" y="6" width="2" height="4" fill="currentColor"/>
+          <rect x="13" y="6" width="2" height="4" fill="currentColor"/>
+          <rect x="3" y="3" width="10" height="10" fill="currentColor"/>
+          <rect x="6" y="6" width="4" height="4" fill="#111116"/>
+        </svg>
+        <span class="btn-label">OPTIONS</span>
+      </button>
     </div>
   </header>
 
-  <!-- Centered Arcade Cabinet Dashboard Layout -->
+  <!-- Centered Arcade Cabinet Monitor Surround -->
   <div class="dashboard-layout">
 
     <main class="main-content">
 
       <!-- ==================================================== -->
-      <!-- SECTION 1: INSERT COIN / VIRTUAL IDENTITY LOGIN      -->
+      <!-- SECTION 1: PLAYER SELECT / LOGIN                     -->
       <!-- ==================================================== -->
       <section id="login-section" class="card">
         <div class="card-arcade-header">
-          <span class="arcade-insert-coin-badge blink-text">★ INSERT COIN ★</span>
-          <h2>=== AGENT AUTHENTICATION ===</h2>
-          <p class="subtitle">ENTER CREDENTIALS TO INITIALIZE ARCADE SESSION</p>
+          <span class="arcade-insert-coin-badge blink-text">
+            <svg class="pixel-icon" viewBox="0 0 16 16" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="5" y="1" width="6" height="14" fill="#f7d51d"/>
+              <rect x="3" y="3" width="10" height="10" fill="#f7d51d"/>
+              <rect x="5" y="3" width="6" height="10" fill="#d97706"/>
+              <rect x="7" y="4" width="2" height="8" fill="#fff8e7"/>
+            </svg>
+            INSERT COIN
+          </span>
+          <h2>PLAYER SELECT</h2>
         </div>
 
-        <!-- Username Input Field -->
         <div class="form-group">
-          <label for="username">&gt; AGENT TAG / USERNAME:</label>
-          <input type="text" id="username" placeholder="e.g. ARCADE_MASTER (3-20 chars)" autocomplete="username">
+          <label for="username">PLAYER NAME</label>
+          <input type="text" id="username" placeholder="E.G. ARCADE_ACE" autocomplete="username">
         </div>
 
-        <!-- Password Input Field -->
         <div class="form-group">
-          <label for="password">&gt; SECURITY KEY / PASSWORD:</label>
+          <label for="password">PASSCODE</label>
           <div class="password-input-wrapper">
-            <input type="password" id="password" placeholder="8+ chars (letters &amp; numbers)" autocomplete="current-password">
-            <button type="button" id="toggle-password-btn" class="password-toggle-btn" title="Toggle password visibility" aria-label="Toggle password visibility">👁️</button>
+            <input type="password" id="password" placeholder="ENTER PASSCODE" autocomplete="current-password">
+            <button type="button" id="toggle-password-btn" class="password-toggle-btn" title="Toggle password visibility" aria-label="Toggle password visibility">
+              <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="4" y="4" width="8" height="2" fill="#fff8e7"/>
+                <rect x="2" y="6" width="12" height="4" fill="#fff8e7"/>
+                <rect x="4" y="10" width="8" height="2" fill="#fff8e7"/>
+                <rect x="6" y="6" width="4" height="4" fill="#1d4ed8"/>
+                <rect x="7" y="7" width="2" height="2" fill="#000000"/>
+              </svg>
+            </button>
           </div>
         </div>
 
-        <!-- 8-Bit Action Buttons -->
         <div class="auth-btn-row">
-          <button id="login-btn" class="auth-primary-btn">[ 🕹️ 1P LOGIN ]</button>
-          <button id="register-btn" class="auth-secondary-btn">[ ➕ NEW REGISTER ]</button>
+          <button id="login-btn" class="auth-primary-btn">
+            <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="6" y="2" width="4" height="4" fill="#dc2626"/>
+              <rect x="7" y="6" width="2" height="5" fill="#1e293b"/>
+              <rect x="3" y="11" width="10" height="3" fill="#000000"/>
+              <rect x="4" y="12" width="8" height="1" fill="#f7d51d"/>
+            </svg>
+            1P START
+          </button>
+          <button id="register-btn" class="auth-secondary-btn">
+            <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="7" y="3" width="2" height="10" fill="currentColor"/>
+              <rect x="3" y="7" width="10" height="2" fill="currentColor"/>
+            </svg>
+            NEW PLAYER
+          </button>
         </div>
 
-        <!-- Helpful Quick-Start Hint -->
         <div class="auth-helper-pill">
-          💡 New agent? Use 3–20 letters/numbers/_ and an 8+ char password with a letter &amp; number, then press <strong>[NEW REGISTER]</strong>!
+          NAME: 3-20 CHARS (A-Z, 0-9, _) &middot; PASS: 8+ CHARS WITH LETTER &amp; NUMBER
         </div>
 
-        <!-- Authentication feedback box -->
         <div id="auth-message"></div>
       </section>
 
       <!-- ==================================================== -->
-      <!-- SECTION 2: PLAYER HQ & HALL OF FAME LEADERBOARD      -->
+      <!-- SECTION 2: PLAYER 1 READY // LOBBY & HIGH SCORES     -->
       <!-- ==================================================== -->
       <section id="dashboard-section" class="card hidden">
         <div class="card-arcade-header">
-          <h2>=== PLAYER HQ // MISSION CONTROL ===</h2>
+          <h2>PLAYER 1 READY</h2>
           <div class="player-profile-strip">
             <div class="profile-item">
-              <span class="profile-label">AUTHENTICATED AGENT:</span>
+              <span class="profile-label">PLAYER:</span>
               <span id="dash-user" class="badge-user">AGENT_1</span>
             </div>
             <div class="profile-item">
-              <span class="profile-label">STATUS:</span>
-              <span class="badge-status-online">● SESSION ACTIVE</span>
+              <span class="badge-status-online">ONLINE</span>
             </div>
           </div>
         </div>
 
-        <!-- One-Click Tactile Difficulty Selector -->
+        <!-- One-Click Game Speed Selector -->
         <div class="home-difficulty-wrapper">
-          <span class="home-difficulty-label">SELECT DIFFICULTY:</span>
-          <div id="home-difficulty-selector" class="home-difficulty-group" role="group" aria-label="Select Difficulty">
-            <button type="button" class="diff-pill-btn" data-difficulty="60" aria-pressed="false">EASY · 60S</button>
-            <button type="button" class="diff-pill-btn active" data-difficulty="45" aria-pressed="true">NORMAL · 45S</button>
-            <button type="button" class="diff-pill-btn" data-difficulty="20" aria-pressed="false">HARD · 20S</button>
+          <span class="home-difficulty-label">GAME SPEED</span>
+          <div id="home-difficulty-selector" class="home-difficulty-group" role="group" aria-label="Game Speed">
+            <button type="button" class="diff-pill-btn" data-difficulty="60" aria-pressed="false">60S RELAXED</button>
+            <button type="button" class="diff-pill-btn active" data-difficulty="45" aria-pressed="true">45S ARCADE</button>
+            <button type="button" class="diff-pill-btn" data-difficulty="20" aria-pressed="false">20S TURBO</button>
           </div>
         </div>
 
-        <!-- Primary Start Arcade Game Trigger -->
+        <!-- Primary Press Start Trigger -->
         <button id="start-game-btn" class="big-arcade-start-btn">
-          🕹️ START ARCADE MODE
+          <svg class="pixel-icon" viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="2" width="2" height="12" fill="currentColor"/>
+            <rect x="6" y="4" width="2" height="8" fill="currentColor"/>
+            <rect x="8" y="5" width="2" height="6" fill="currentColor"/>
+            <rect x="10" y="6" width="2" height="4" fill="currentColor"/>
+            <rect x="12" y="7" width="2" height="2" fill="currentColor"/>
+          </svg>
+          PRESS START
         </button>
 
-        <!-- Quick 3-Step Rules Guide -->
-        <div class="how-to-play-grid">
-          <div class="how-to-card">
-            <span class="how-to-icon">🍌</span>
-            <span class="how-to-title">1. SOLVE EQUATION</span>
-            <span class="how-to-desc">Solve the visual banana math puzzle on CRT screen</span>
+        <!-- Compact 3-Step Arcade Strip -->
+        <div class="how-to-strip" aria-label="How to Play">
+          <div class="how-to-step">
+            <svg class="pixel-icon" viewBox="0 0 16 16" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="10" y="2" width="2" height="2" fill="#78350f"/>
+              <rect x="8" y="4" width="4" height="3" fill="#f7d51d"/>
+              <rect x="5" y="7" width="5" height="4" fill="#f7d51d"/>
+              <rect x="2" y="10" width="5" height="3" fill="#f7d51d"/>
+            </svg>
+            <span>01 COUNT BANANAS</span>
           </div>
-          <div class="how-to-card">
-            <span class="how-to-icon">🔢</span>
-            <span class="how-to-title">2. INPUT 0 - 9</span>
-            <span class="how-to-desc">Fire answer with tactile buttons or keyboard number keys</span>
+          <div class="how-to-step">
+            <svg class="pixel-icon" viewBox="0 0 16 16" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="2" y="2" width="12" height="12" fill="#38bdf8"/>
+              <rect x="4" y="4" width="8" height="8" fill="#161b33"/>
+              <rect x="6" y="5" width="4" height="6" fill="#fff8e7"/>
+              <rect x="7" y="6" width="2" height="4" fill="#161b33"/>
+            </svg>
+            <span>02 PRESS 0-9</span>
           </div>
-          <div class="how-to-card">
-            <span class="how-to-icon">🔥</span>
-            <span class="how-to-title">3. BUILD COMBOS</span>
-            <span class="how-to-desc">Chain correct answers fast for 2X &amp; 3X point multipliers</span>
+          <div class="how-to-step">
+            <svg class="pixel-icon" viewBox="0 0 16 16" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="8" y="1" width="4" height="3" fill="#f7d51d"/>
+              <rect x="6" y="4" width="4" height="3" fill="#f7d51d"/>
+              <rect x="4" y="7" width="8" height="2" fill="#fb923c"/>
+              <rect x="6" y="9" width="4" height="3" fill="#e63946"/>
+              <rect x="4" y="12" width="4" height="3" fill="#e63946"/>
+            </svg>
+            <span>03 CHAIN COMBOS</span>
           </div>
         </div>
 
-        <!-- 90s Hall of Fame Top 5 High Scores Table -->
+        <!-- 1994 Top 5 High Scores Cabinet -->
         <div class="leaderboard-section-wrapper">
           <h3 class="leaderboard-title">
-            🏆 TOP 5 HALL OF FAME // LEADERBOARD
+            <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="4" y="2" width="8" height="6" fill="#f7d51d"/>
+              <rect x="2" y="3" width="2" height="3" fill="#d97706"/>
+              <rect x="12" y="3" width="2" height="3" fill="#d97706"/>
+              <rect x="6" y="8" width="4" height="3" fill="#d97706"/>
+              <rect x="4" y="11" width="8" height="3" fill="#f7d51d"/>
+            </svg>
+            TOP 5 HIGH SCORES
           </h3>
           <div class="leaderboard-cabinet">
-            <div id="leaderboard-tabs" class="leaderboard-tabs" role="tablist" aria-label="Leaderboard Difficulty Tabs">
-              <button type="button" class="lb-tab-btn" data-lb-difficulty="60" role="tab" aria-selected="false">EASY · 60S</button>
-              <button type="button" class="lb-tab-btn active" data-lb-difficulty="45" role="tab" aria-selected="true">NORMAL · 45S</button>
-              <button type="button" class="lb-tab-btn" data-lb-difficulty="20" role="tab" aria-selected="false">HARD · 20S</button>
+            <div id="leaderboard-tabs" class="leaderboard-tabs" role="tablist" aria-label="Leaderboard Game Speed Tabs">
+              <button type="button" class="lb-tab-btn" data-lb-difficulty="60" role="tab" aria-selected="false">60S RELAXED</button>
+              <button type="button" class="lb-tab-btn active" data-lb-difficulty="45" role="tab" aria-selected="true">45S ARCADE</button>
+              <button type="button" class="lb-tab-btn" data-lb-difficulty="20" role="tab" aria-selected="false">20S TURBO</button>
             </div>
             <div class="leaderboard-header">
               <span>RANK</span>
-              <span>AGENT</span>
-              <span>HIGH SCORE</span>
+              <span>PLAYER</span>
+              <span>SCORE</span>
             </div>
             <div id="leaderboard-list">
-              <div style="text-align: center; color: #64748b; font-size: 0.65rem; padding: 14px;">LOADING SCORES...</div>
+              <div class="lb-loading-row">LOADING SCORES...</div>
             </div>
           </div>
         </div>
 
-        <!-- Main Menu Logout -->
-        <button id="dash-logout-btn" class="danger-btn">⚡ LOG OUT</button>
+        <!-- Compact Secondary Logout Control -->
+        <div class="dash-quit-row">
+          <button id="dash-logout-btn" class="danger-btn compact-quit-btn">QUIT / LOG OUT</button>
+        </div>
       </section>
 
       <!-- ==================================================== -->
-      <!-- SECTION 3: ARCADE GAMEPLAY, KEYPAD & PUZZLE CHALLENGE-->
+      <!-- SECTION 3: STAGE GAMEPLAY & SANWA 0-9 KEYPAD         -->
       <!-- ==================================================== -->
       <section id="game-section" class="card hidden">
-        <!-- Top Header Row: Title, Player Badge & API Status Pill -->
         <div class="challenge-header-row">
           <div class="challenge-title-group">
-            <h2>=== PUZZLE CHALLENGE ===</h2>
-            <p class="subtitle" style="margin-bottom: 0;">AGENT: <span id="current-user" class="badge-user"></span></p>
+            <h2>STAGE 1: BANANA MATH</h2>
+            <p class="subtitle challenge-player-sub">1P: <span id="current-user" class="badge-user"></span></p>
           </div>
-          <button id="api-status-pill" class="api-status-pill api-live" type="button" title="Click or press 'F' key to toggle simulated API outage">
-            [ 🟢 ONLINE // LIVE ]
+          <button id="api-status-pill" class="api-status-pill api-live" type="button" title="Click or press 'F' key to toggle simulated API failover">
+            <span class="pixel-led" aria-hidden="true"></span>
+            <span class="pill-text">ONLINE: LIVE API</span>
           </button>
         </div>
 
-        <!-- Unified 4-Stat HUD Grid (Score, Timer, Lives, Streak) -->
+        <!-- Unified 4-Stat HUD Grid -->
         <div class="hud-grid">
           <div id="score-display" class="timer-badge hud-score">SCORE: 0000</div>
           <div id="timer-display" class="timer-badge hud-timer">TIME: 45s</div>
-          <div id="lives-display" class="timer-badge hud-lives">LIVES: ❤️❤️❤️</div>
+          <div id="lives-display" class="timer-badge hud-lives">LIVES: 3</div>
           <div id="streak-display" class="timer-badge streak-badge hud-streak">STREAK: 0X</div>
         </div>
 
-        <!-- Visual Pixel Timer Progress Bar -->
+        <!-- Stepped Pixel Timer Progress Bar -->
         <div class="timer-bar-track" aria-hidden="true">
           <div id="timer-bar-fill" class="timer-bar-fill timer-bar-green" style="width: 100%;"></div>
         </div>
 
-        <!-- Floating Points Popup Container -->
         <div id="floating-score-container" class="floating-score-container"></div>
 
-        <!-- Recessed CRT Monitor Frame for Puzzle Image -->
+        <!-- Recessed Arcade Monitor Frame -->
         <div class="puzzle-monitor-frame">
           <div class="puzzle-monitor-glass">
             <div id="puzzle-loading-indicator" class="puzzle-loading-state hidden">
-              <span class="blink-text">⚡ DECODING PUZZLE...</span>
+              <span class="blink-text">LOADING STAGE...</span>
             </div>
             <img id="puzzle-img" src="" alt="Arcade Banana Math Puzzle" class="hidden">
           </div>
           <div class="puzzle-prompt-banner">
-            <span>&gt; ENTER MISSING DIGIT (0 - 9) TO SOLVE &lt;</span>
+            <span>ENTER MISSING DIGIT (0 - 9)</span>
           </div>
         </div>
 
-        <!-- Fixed-Height Feedback Banner (Directly Below Puzzle) -->
         <div id="message-box" aria-live="polite"></div>
 
-        <!-- TACTILE 0-9 ARCADE BUTTON KEYPAD CONTAINER -->
+        <!-- TACTILE 0-9 ARCADE BUTTON KEYPAD -->
         <div id="guess-container" class="hidden">
-          <!-- Visually Hidden Inputs (Maintained for app.js keyboard & form compatibility) -->
           <div class="visually-hidden-inputs">
-            <label for="guess-input">&gt; ENTER SOLUTION:</label>
+            <label for="guess-input">ENTER SOLUTION</label>
             <input type="text" id="guess-input" inputmode="numeric" pattern="[0-9]" maxlength="1" placeholder="0-9">
-            <button id="submit-guess-btn">[ FIRE ANSWER ]</button>
+            <button id="submit-guess-btn">FIRE ANSWER</button>
           </div>
 
-          <!-- Chunky Colorful 0-9 Arcade Push Buttons (Spacious 5x2 Grid) -->
           <div class="arcade-keypad">
-            <button type="button" class="keypad-btn btn-color-1" data-val="1">1<span class="keypad-sub">1</span></button>
-            <button type="button" class="keypad-btn btn-color-2" data-val="2">2<span class="keypad-sub">2</span></button>
-            <button type="button" class="keypad-btn btn-color-3" data-val="3">3<span class="keypad-sub">3</span></button>
-            <button type="button" class="keypad-btn btn-color-4" data-val="4">4<span class="keypad-sub">4</span></button>
-            <button type="button" class="keypad-btn btn-color-5" data-val="5">5<span class="keypad-sub">5</span></button>
-            <button type="button" class="keypad-btn btn-color-6" data-val="6">6<span class="keypad-sub">6</span></button>
-            <button type="button" class="keypad-btn btn-color-7" data-val="7">7<span class="keypad-sub">7</span></button>
-            <button type="button" class="keypad-btn btn-color-8" data-val="8">8<span class="keypad-sub">8</span></button>
-            <button type="button" class="keypad-btn btn-color-9" data-val="9">9<span class="keypad-sub">9</span></button>
-            <button type="button" class="keypad-btn btn-color-0" data-val="0">0<span class="keypad-sub">0</span></button>
+            <button type="button" class="keypad-btn btn-color-1" data-val="1">1<span class="keypad-sub">KEY 1</span></button>
+            <button type="button" class="keypad-btn btn-color-2" data-val="2">2<span class="keypad-sub">KEY 2</span></button>
+            <button type="button" class="keypad-btn btn-color-3" data-val="3">3<span class="keypad-sub">KEY 3</span></button>
+            <button type="button" class="keypad-btn btn-color-4" data-val="4">4<span class="keypad-sub">KEY 4</span></button>
+            <button type="button" class="keypad-btn btn-color-5" data-val="5">5<span class="keypad-sub">KEY 5</span></button>
+            <button type="button" class="keypad-btn btn-color-6" data-val="6">6<span class="keypad-sub">KEY 6</span></button>
+            <button type="button" class="keypad-btn btn-color-7" data-val="7">7<span class="keypad-sub">KEY 7</span></button>
+            <button type="button" class="keypad-btn btn-color-8" data-val="8">8<span class="keypad-sub">KEY 8</span></button>
+            <button type="button" class="keypad-btn btn-color-9" data-val="9">9<span class="keypad-sub">KEY 9</span></button>
+            <button type="button" class="keypad-btn btn-color-0" data-val="0">0<span class="keypad-sub">KEY 0</span></button>
           </div>
         </div>
 
-        <!-- Clean 3-Column Bottom Utility Bar -->
+        <!-- 3-Column Utility Bar -->
         <div class="game-bottom-nav">
-          <button id="fetch-puzzle-btn">[ ⏭️ NEXT PUZZLE ]</button>
-          <button id="back-to-dash-btn" style="background: #334155; color: #fff;">🔙 MAIN MENU</button>
-          <button id="logout-btn" class="danger-btn">⚡ LOG OUT</button>
+          <button id="fetch-puzzle-btn" class="nav-next-btn">NEXT STAGE</button>
+          <button id="back-to-dash-btn" class="nav-lobby-btn">LOBBY</button>
+          <button id="logout-btn" class="danger-btn">LOG OUT</button>
         </div>
       </section>
 
     </main>
 
-    <!-- Subtle Cabinet Bezel Controls Legend -->
+    <!-- Cabinet Controls Footer -->
     <footer class="cabinet-controls-legend" aria-label="Cabinet keyboard shortcuts">
-      [0-9] INSTANT GUESS &nbsp;&bull;&nbsp; [F] TOGGLE API FAILOVER &nbsp;&bull;&nbsp; [ESC] CLOSE MODAL
+      [0-9] GUESS &nbsp;&middot;&nbsp; [F] FAILOVER &nbsp;&middot;&nbsp; [ESC] OPTIONS
     </footer>
 
   </div>
 
   <!-- ==================================================== -->
-  <!-- 90s GAME OVER / CONTINUE? POPUP MODAL                -->
+  <!-- GAME OVER / CONTINUE MODAL                           -->
   <!-- ==================================================== -->
   <div id="game-over-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Game Over">
     <div class="modal-content">
-      <h2 class="blink-text"
-        style="color: var(--arcade-red); font-size: 1.25rem; text-shadow: 0 0 15px var(--arcade-red); margin-bottom: 14px;">
-        💀 GAME OVER 💀
-      </h2>
-      <p style="font-size: 0.8rem; color: var(--arcade-cyan); letter-spacing: 2px; margin-bottom: 8px;">CONTINUE?</p>
-      <p id="modal-score-text" style="font-size: 0.95rem; color: var(--arcade-yellow); margin-bottom: 24px;">FINAL
-        SCORE: 0000</p>
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <button id="modal-retry-btn"
-          style="background: linear-gradient(to bottom, #39ff14, #27ae60); color: #000; padding: 16px;">
-          [ 🪙 INSERT COIN / TRY AGAIN ]
-        </button>
-        <button id="modal-menu-btn" style="background: linear-gradient(to bottom, #00f0ff, #0088aa); color: #000;">
-          [ 🚪 EXIT TO LOBBY ]
-        </button>
+      <h2 class="blink-text modal-gameover-title">GAME OVER</h2>
+      <p class="modal-continue-label">CONTINUE?</p>
+      <p id="modal-score-text" class="modal-score-readout">FINAL SCORE: 0000 PTS</p>
+      <div class="modal-action-stack">
+        <button id="modal-retry-btn" class="modal-retry-btn">TRY AGAIN</button>
+        <button id="modal-menu-btn" class="modal-menu-btn">EXIT TO LOBBY</button>
       </div>
     </div>
   </div>
 
   <!-- ==================================================== -->
-  <!-- 90s SYSTEM DIP SWITCHES // ARCADE SETTINGS MODAL     -->
+  <!-- GAME OPTIONS // DIP SWITCHES MODAL                   -->
   <!-- ==================================================== -->
-  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="System DIP Switches Settings">
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Game Options">
     <div class="modal-content settings-modal-content">
       <div class="settings-modal-header">
-        <h2 style="color: var(--arcade-yellow); font-size: 0.95rem; letter-spacing: 1.5px; margin: 0;">
-          ⚙️ SYSTEM DIP SWITCHES // CONFIG
+        <h2 class="settings-modal-title">
+          <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="6" y="1" width="4" height="2" fill="currentColor"/>
+            <rect x="6" y="13" width="4" height="2" fill="currentColor"/>
+            <rect x="1" y="6" width="2" height="4" fill="currentColor"/>
+            <rect x="13" y="6" width="2" height="4" fill="currentColor"/>
+            <rect x="3" y="3" width="10" height="10" fill="currentColor"/>
+            <rect x="6" y="6" width="4" height="4" fill="#161b33"/>
+          </svg>
+          GAME OPTIONS
         </h2>
-        <button id="settings-close-x" class="settings-close-x" type="button" title="Close Settings" aria-label="Close Settings">&times;</button>
+        <button id="settings-close-x" class="settings-close-x" type="button" title="Close Options" aria-label="Close Settings">X</button>
       </div>
-      <p style="font-size: 0.65rem; color: #94a3b8; margin-top: 6px; margin-bottom: 18px; letter-spacing: 1px;">
-        PERSISTENT HARDWARE PREFERENCES (LOCALSTORAGE)
-      </p>
+      <p class="settings-modal-sub">ARCADE DIP SWITCH CONFIG (SAVED LOCALLY)</p>
 
       <div class="settings-grid">
-        <!-- 1. Sound Effects Toggle -->
         <div class="setting-item">
-          <label class="setting-label">1. AUDIO HARDWARE (SFX):</label>
-          <button id="setting-sfx-toggle" class="setting-btn" type="button">[ 🔊 SFX: ON ]</button>
+          <label class="setting-label">SOUND FX</label>
+          <button id="setting-sfx-toggle" class="setting-btn" type="button">SFX: ON</button>
         </div>
 
-        <!-- 2. Master Volume Slider -->
         <div class="setting-item">
-          <label class="setting-label" for="setting-volume-slider">2. MASTER VOLUME: <span id="setting-volume-val">80%</span></label>
+          <label class="setting-label" for="setting-volume-slider">VOLUME: <span id="setting-volume-val">80%</span></label>
           <input type="range" id="setting-volume-slider" min="0" max="100" value="80" class="arcade-slider">
         </div>
 
-        <!-- 3. Timer Difficulty -->
         <div class="setting-item">
-          <label class="setting-label" for="setting-difficulty-select">3. TIMER DIFFICULTY:</label>
+          <label class="setting-label" for="setting-difficulty-select">GAME SPEED</label>
           <select id="setting-difficulty-select" class="arcade-select">
-            <option value="60">EASY (60 SECONDS)</option>
-            <option value="45" selected>NORMAL (45 SECONDS)</option>
-            <option value="20">HARD (20 SECONDS)</option>
+            <option value="60">60S RELAXED</option>
+            <option value="45" selected>45S ARCADE</option>
+            <option value="20">20S TURBO</option>
           </select>
         </div>
 
-        <!-- 4. CRT Scanline Filter -->
         <div class="setting-item">
-          <label class="setting-label">4. CRT MONITOR SCANLINES:</label>
-          <button id="setting-crt-toggle" class="setting-btn" type="button">[ 📺 CRT: ON ]</button>
+          <label class="setting-label">CRT LINES</label>
+          <button id="setting-crt-toggle" class="setting-btn" type="button">CRT: ON</button>
         </div>
 
-        <!-- 5. Screen Shake / Damage VFX -->
         <div class="setting-item">
-          <label class="setting-label">5. CAMERA SHAKE / VFX:</label>
-          <button id="setting-vfx-toggle" class="setting-btn" type="button">[ 💥 VFX: ON ]</button>
+          <label class="setting-label">SCREEN SHAKE</label>
+          <button id="setting-vfx-toggle" class="setting-btn" type="button">SHAKE: ON</button>
         </div>
 
-        <!-- 6. Interoperability API Simulation Outage -->
         <div class="setting-item">
-          <label class="setting-label">6. INTEROP API MODE:</label>
-          <button id="setting-api-toggle" class="setting-btn" type="button">[ 🟢 LIVE MARCCONRAD ]</button>
+          <label class="setting-label">API MODE</label>
+          <button id="setting-api-toggle" class="setting-btn" type="button">LIVE API</button>
         </div>
       </div>
 
-      <div style="margin-top: 22px;">
+      <div class="settings-save-row">
         <button id="settings-save-btn" class="settings-save-btn" type="button">
-          [ 💾 SAVE &amp; CLOSE ]
+          <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="2" y="2" width="10" height="12" fill="currentColor"/>
+            <rect x="12" y="4" width="2" height="10" fill="currentColor"/>
+            <rect x="4" y="2" width="6" height="4" fill="#161b33"/>
+            <rect x="4" y="8" width="8" height="5" fill="#fff8e7"/>
+          </svg>
+          SAVE &amp; EXIT
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modular ES6 frontend architecture connecting decoupled domain modules (audio, api, ui, settings, gameState) -->
   <script type="module" src="/js/app.js"></script>
 </body>
 

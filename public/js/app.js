@@ -143,7 +143,7 @@ function handleCorrectGuess(detail) {
   if (streak >= 2) audio.playArcadeSound('streak');
   emitEvent('streak-updated', { streak, totalScore: newScore });
   ui.setGuessControlsDisabled(true);
-  ui.setGameMessage(`★ ${detail.message} ${bonus} NEXT IN 1.5S ★`, 'var(--arcade-green)');
+  ui.setGameMessage(`CLEAR! ${detail.message} ${bonus} NEXT IN 1.5S`, 'var(--arcade-green)');
   gameState.scheduleAutoAdvance(() => loadPuzzle(), 1500);
 }
 
@@ -160,11 +160,11 @@ function handleIncorrectGuess(detail) {
   ui.timerDisplay?.classList.remove('panic-pulse');
   ui.setGuessControlsDisabled(true);
   if (livesLeft > 0) {
-    ui.setGameMessage(`✖ ${detail.message} (${livesLeft} LIVES LEFT) - AUTO-RECOVERING IN 3S...`, 'var(--arcade-red)');
+    ui.setGameMessage(`MISS! ${detail.message} (${livesLeft} LIVES) - NEXT IN 3S`, 'var(--arcade-red)');
     gameState.scheduleAutoAdvance(() => loadPuzzle(), 3000);
   } else {
     gameState.clearAutoAdvance();
-    ui.setGameMessage('💀 GAME OVER! ZERO LIVES REMAINING.', 'var(--arcade-red)');
+    ui.setGameMessage('GAME OVER! ZERO LIVES REMAINING.', 'var(--arcade-red)');
     emitEvent('game-over', { reason: 'OUT_OF_LIVES', finalScore: gameState.getScore(), timestamp: Date.now() });
   }
 }
