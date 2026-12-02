@@ -123,6 +123,7 @@ async function runSmokeTests() {
       assert(htmlText.includes('id="home-difficulty-selector"'), 'Expected index.html to contain home-difficulty-selector');
       assert(htmlText.includes('id="leaderboard-tabs"'), 'Expected index.html to contain leaderboard-tabs');
       assert(htmlText.includes('id="dash-status-badge"'), 'Expected index.html to contain dash-status-badge');
+      assert(/id="settings-btn"[^>]*class="[^"]*\bhidden\b/.test(htmlText), 'Expected #settings-btn to be hidden before login');
       assert(htmlText.includes('LIVE FEED'), 'Expected index.html status pill default label to match ui.js');
       assert(htmlText.includes('aria-label="Toggle password visibility"'), 'Expected explicit aria-label on password toggle');
       assert(htmlText.includes('aria-label="Close Settings"'), 'Expected explicit aria-label on settings close button');

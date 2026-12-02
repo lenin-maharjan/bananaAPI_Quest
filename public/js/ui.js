@@ -89,6 +89,12 @@ export function switchView(targetView) {
   if (loginSection) loginSection.classList.toggle('hidden', targetView !== 'login');
   if (dashboardSection) dashboardSection.classList.toggle('hidden', targetView !== 'dashboard');
   if (gameSection) gameSection.classList.toggle('hidden', targetView !== 'game');
+  if (targetView === 'login') {
+    if (settingsBtn) settingsBtn.classList.add('hidden');
+    hideSettingsModal();
+  } else if (targetView === 'dashboard' || targetView === 'game') {
+    if (settingsBtn) settingsBtn.classList.remove('hidden');
+  }
 }
 
 export function setGameMessage(text, color = 'var(--arcade-cyan)') {
