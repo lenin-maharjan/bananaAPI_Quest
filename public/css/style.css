@@ -581,12 +581,18 @@ input[type="password"]:focus {
 }
 
 .badge-status-online {
-  background: #14532d;
+  background: rgba(34, 197, 94, 0.14);
   border: 2px solid var(--emerald);
-  color: var(--phosphor-cream);
+  color: var(--emerald);
   padding: 4px 8px;
   font-size: 0.52rem;
   letter-spacing: 0.8px;
+}
+
+#dash-status-badge.offline {
+  color: #e63946;
+  border-color: #e63946;
+  background: rgba(230, 57, 70, 0.14);
 }
 
 .compact-quit-btn {

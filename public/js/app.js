@@ -300,11 +300,9 @@ on(ui.guessInput, 'input', (e) => {
   if (e.target.value && !ui.submitGuessBtn.disabled && !gameState.isSubmittingGuess()) { audio.playArcadeSound('click'); ui.submitGuessBtn.click(); }
 });
 on(ui.guessInput, 'keydown', (e) => e.key === 'Enter' && !ui.submitGuessBtn.disabled && !gameState.isSubmittingGuess() && (e.preventDefault(), ui.submitGuessBtn.click()));
-
 on(ui.togglePasswordBtn, 'click', () => { audio.playArcadeSound('click'); ui.togglePasswordVisibility(); });
 on(ui.usernameInput, 'keydown', (e) => e.key === 'Enter' && (e.preventDefault(), ui.passwordInput?.focus()));
 on(ui.passwordInput, 'keydown', (e) => e.key === 'Enter' && (e.preventDefault(), ui.loginBtn?.click()));
-
 async function submitAuth(isLogin) {
   const [u, p] = [ui.usernameInput.value.trim(), ui.passwordInput.value];
   if (!u || !p) return ui.setAuthFeedback('ENTER USERNAME & PASSWORD!');
@@ -321,7 +319,6 @@ on(ui.startGameBtn, 'click', () => { audio.playArcadeSound('coin'); ui.switchVie
 on(ui.backToDashBtn, 'click', () => { audio.playArcadeSound('click'); stopActiveRound(); ui.switchView('dashboard'); refreshLeaderboard(); });
 [ui.logoutBtn, ui.dashLogoutBtn].forEach((btn) => on(btn, 'click', performLogout));
 on(ui.fetchPuzzleBtn, 'click', () => { gameState.clearAutoAdvance(); audio.playArcadeSound('click'); loadPuzzle(); });
-
 on(ui.submitGuessBtn, 'click', async () => {
   if (gameState.isSubmittingGuess() || ui.submitGuessBtn.disabled) return;
   const guess = ui.guessInput.value.trim();
@@ -344,6 +341,7 @@ on(ui.submitGuessBtn, 'click', async () => {
   } finally { gameState.setIsSubmitting(false); }
 });
 
-// --- Bootstrapping ---
+window.addEventListener('online', () => syncSettingsUI());
+window.addEventListener('offline', () => { syncSettingsUI(); ui.showToast('NETWORK OFFLINE — LOCAL BACKUP READY', 'warning'); });
 initSettings();
 checkExistingSession();

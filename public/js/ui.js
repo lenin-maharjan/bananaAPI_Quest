@@ -32,6 +32,7 @@ export const marqueeHigh = document.getElementById('marquee-high');
 
 // Cache dashboard elements
 export const dashUserSpan = document.getElementById('dash-user');
+export const dashStatusBadge = document.getElementById('dash-status-badge');
 export const homeDifficultyBtns = document.querySelectorAll('.diff-pill-btn');
 export const startGameBtn = document.getElementById('start-game-btn');
 export const dashLogoutBtn = document.getElementById('dash-logout-btn');
@@ -342,16 +343,30 @@ export function showFloatingPoints(text) {
 }
 
 /**
+ * Updates the lobby server-link badge between ONLINE and OFFLINE
+ * @param {boolean} isOffline
+ */
+export function updateConnectionStatus(isOffline) {
+  if (!dashStatusBadge) return;
+  const offline = Boolean(isOffline) || (typeof navigator !== 'undefined' && navigator.onLine === false);
+  dashStatusBadge.textContent = offline ? 'OFFLINE' : 'ONLINE';
+  dashStatusBadge.classList.toggle('offline', offline);
+}
+
+/**
  * Updates the status badge pill for Interoperability
  * @param {string} source - e.g. 'FALLBACK_CACHE' or 'LIVE_MARCCONRAD'
  * @param {boolean} simulateOutage
  */
 export function updateApiStatusPill(source, simulateOutage = false) {
+  const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const isOffline = Boolean(simulateOutage) || source === 'FALLBACK_CACHE' || browserOffline;
+  updateConnectionStatus(isOffline);
+
   if (!apiStatusPill) return;
-  const isFallback = source === 'FALLBACK_CACHE' || simulateOutage;
-  apiStatusPill.className = isFallback ? 'api-status-pill api-fallback' : 'api-status-pill api-live';
+  apiStatusPill.className = isOffline ? 'api-status-pill api-fallback' : 'api-status-pill api-live';
   const textSpan = apiStatusPill.querySelector('.pill-text');
-  const label = isFallback ? 'LOCAL CACHE' : 'LIVE FEED';
+  const label = isOffline ? 'LOCAL CACHE' : 'LIVE FEED';
   if (textSpan) {
     textSpan.textContent = label;
   } else {
@@ -505,11 +520,13 @@ export function applySettingsToUI(settings, isMuted, simulateOutage) {
     settingVfxToggle.classList.toggle('active-off', !settings.vfxEnabled);
   }
 
-  // 6. Outage Simulation
+  // 6. Outage Simulation & Lobby Status Badge
   if (settingApiToggle) {
     settingApiToggle.textContent = simulateOutage ? 'LOCAL CACHE' : 'LIVE FEED';
     settingApiToggle.classList.toggle('active-off', simulateOutage);
   }
+  const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  updateConnectionStatus(Boolean(simulateOutage) || browserOffline);
   updateApiStatusPill(simulateOutage ? 'FALLBACK_CACHE' : 'LIVE_MARCCONRAD', simulateOutage);
 }
 
