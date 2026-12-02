@@ -326,25 +326,28 @@
 
             <!-- Tactile 0-9 Arcade Control Panel -->
             <div id="guess-container" class="hidden">
+              <div class="sr-only">
+                <input type="text" id="guess-input" class="manual-guess-input" inputmode="numeric" pattern="[0-9]" maxlength="1" placeholder="0-9" aria-label="Enter digit 0 to 9">
+                <button id="submit-guess-btn" type="button">FIRE</button>
+              </div>
+
               <div class="arcade-keypad">
-                <button type="button" class="keypad-btn btn-color-1" data-val="1">1</button>
-                <button type="button" class="keypad-btn btn-color-2" data-val="2">2</button>
-                <button type="button" class="keypad-btn btn-color-3" data-val="3">3</button>
-                <button type="button" class="keypad-btn btn-color-4" data-val="4">4</button>
-                <button type="button" class="keypad-btn btn-color-5" data-val="5">5</button>
-                <button type="button" class="keypad-btn btn-color-6" data-val="6">6</button>
-                <button type="button" class="keypad-btn btn-color-7" data-val="7">7</button>
-                <button type="button" class="keypad-btn btn-color-8" data-val="8">8</button>
-                <button type="button" class="keypad-btn btn-color-9" data-val="9">9</button>
-                <button type="button" class="keypad-btn btn-color-0" data-val="0">0</button>
+                <button type="button" class="keypad-btn" data-val="1">1</button>
+                <button type="button" class="keypad-btn" data-val="2">2</button>
+                <button type="button" class="keypad-btn" data-val="3">3</button>
+                <button type="button" class="keypad-btn" data-val="4">4</button>
+                <button type="button" class="keypad-btn" data-val="5">5</button>
+                <button type="button" class="keypad-btn" data-val="6">6</button>
+                <button type="button" class="keypad-btn" data-val="7">7</button>
+                <button type="button" class="keypad-btn" data-val="8">8</button>
+                <button type="button" class="keypad-btn" data-val="9">9</button>
+                <button type="button" class="keypad-btn" data-val="0">0</button>
               </div>
 
               <div class="control-deck-bar">
-                <input type="text" id="guess-input" class="manual-guess-input" inputmode="numeric" pattern="[0-9]" maxlength="1" placeholder="0-9" aria-label="Enter digit 0 to 9">
-                <button id="submit-guess-btn" class="deck-btn btn-fire">FIRE</button>
-                <button id="fetch-puzzle-btn" class="deck-btn btn-next">SKIP / NEXT</button>
-                <button id="back-to-dash-btn" class="deck-btn btn-lobby">LOBBY</button>
-                <button id="logout-btn" class="deck-btn danger-btn">QUIT</button>
+                <button id="fetch-puzzle-btn" class="deck-btn btn-next" type="button">SKIP PUZZLE</button>
+                <button id="back-to-dash-btn" class="deck-btn btn-lobby" type="button">&larr; LOBBY</button>
+                <button id="logout-btn" class="deck-btn danger-btn hidden" type="button">QUIT</button>
               </div>
             </div>
           </section>
