@@ -172,6 +172,7 @@ exports.checkAnswer = (req, res) => {
 
   return res.json({
     correct: false,
+    correctAnswer: solution,
     message: `Incorrect! The correct answer was ${solution}`,
     livesLeft: req.session.lives,
     totalScore: req.session.score
