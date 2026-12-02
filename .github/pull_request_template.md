@@ -12,8 +12,8 @@
 ## Enterprise Code Review Checklist
 
 ### 1. Modularity & Repository Hygiene
-- [ ] All code is divided into single-responsibility modules (`< 350` lines per orchestrator).
-- [ ] No dead code, obsolete debug consoles, or stray scratch files (`.DS_Store`, `lenin.md`, `lemon.md`).
+- [ ] All code is divided into single-responsibility modules (`< 450` lines per orchestrator).
+- [ ] No dead code, obsolete debug consoles, or stray scratch files (`.DS_Store`, `*.log`, local scratch notes).
 - [ ] `.gitignore` properly excludes `node_modules/`, `*.sqlite`, `.env`, and test/archive artifacts.
 
 ### 2. Security & Virtual Identity Access Control

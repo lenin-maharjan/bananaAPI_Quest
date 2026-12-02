@@ -4,7 +4,7 @@
   "description": "Banana Quest educational game demonstrating 4 core enterprise software themes",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
     "test": "node tests/smoke.test.js"
   },
   "dependencies": {

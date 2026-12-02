@@ -3,7 +3,7 @@
 **Author:** Lenin Maharjan  
 **Student ID:** 2425736  
 **Module:** CIS046-3 Software for Enterprise  
-**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.8.0`)  
+**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.8.1`)  
 
 ---
 
@@ -22,8 +22,8 @@
 
 - **Tabletop Chassis, Recessed CRT & Pixel SVGs**: Physical charcoal arcade bezel (`.cabinet-chassis`) with corner screws and speaker vents housing a cobalt-navy recessed CRT screen (`#13182e`), zero blurry neon glows, sharp `0px` pixel geometry, custom `16×16` `crispEdges` SVG sprites (zero OS emojis), and Sanwa-style plunger buttons synced live to physical `0–9` keystrokes (`.is-pressed`).
 - **One-Click Home Difficulty Selector & Scoped Top 5 Leaderboards (`v1.6.0`–`v1.7.0`)**: Tactile `60S RELAXED`, `45S ARCADE`, and `20S TURBO` buttons inside `#dashboard-section` stay synced with Settings and switch the folder-style Hall of Fame tabs (`#leaderboard-tabs`), backed by non-destructive SQLite schema migration (`difficulty` column).
-- **Segmented LED Timer Bar & Zero-CLS Viewport**: Color-shifting segmented countdown drain bar (`#timer-bar-fill`) above a fixed `min-height: 220px` monitor frame (`DECODING STAGE...`).
-- **Single-Screen Fit & Control Deck Legend**: `@media (max-height: 850px)` layout optimization for `1280×720` / `1440×900` screens plus engraved metal footer `KEYS [0-9] FIRE ANSWER · KEY [F] LINK / CACHE FAILOVER · KEY [ESC] CLOSE MENU`.
+- **Segmented LED Timer Bar & Zero-CLS Viewport**: Color-shifting segmented countdown drain bar (`#timer-bar-fill`) above a fixed `min-height: 280px` monitor frame (`220px` under compact height breakpoint, `DECODING STAGE...`).
+- **Single-Screen Fit & Control Deck Legend**: `@media (max-height: 820px)` layout optimization for `1280×720` / `1440×900` screens plus engraved metal footer `KEYS [0-9] FIRE ANSWER · KEY [F] LINK / CACHE FAILOVER · KEY [ESC] CLOSE MENU`.
 - **Graceful HTTP 401 Session Expiry & Reduced Motion**: Protected fetches emit `auth-expired` to return safely to Login with an arcade toast, while `@media (prefers-reduced-motion: reduce)` and `aria-live` / `aria-label` tags support assistive preferences.
 
 ---
@@ -75,7 +75,7 @@ bananaAPI_Quest/
 │   │   └── style.css                  # 90s arcade CRT system, toast UI & monospace fallbacks
 │   ├── js/
 │   │   ├── api.js                     # REST API client layer (auth, game start, puzzle, scores)
-│   │   ├── app.js                     # Lean client orchestrator (< 350 lines)
+│   │   ├── app.js                     # Modular client orchestrator (~435 lines)
 │   │   ├── audio.js                   # Procedural Web Audio API 8-bit sound synthesizer
 │   │   ├── eventBus.js                # Isolated EventTarget Pub/Sub bus & ?debug=true telemetry
 │   │   ├── gameState.js               # Client HUD run-state helpers & countdown timers
@@ -155,6 +155,7 @@ All features and audits follow Git Flow branching, Conventional Commits, and non
 | `v1.6.0` | Home difficulty pills (`7340dcf`), lifecycle security/failover fixes (`0e44f0d`) & separate Easy/Normal/Hard SQLite leaderboards |
 | `v1.7.0` | Creative-developer 1994 hardware tabletop arcade cabinet & recessed CRT UI overhaul, 16x16 pixel-art SVGs, Sanwa keycap press sync & `Escape` modal UX |
 | `v1.8.0` | Precision `8px` hardware framing, CRT glass curvature vignette, live hardware telemetry bezel strip (`#tech-telemetry-bar` with RTT, buffer & SID status), stage counter (`#puzzle-round-badge`), live hit/miss banner countdowns & keycap visual feedback |
+| `v1.8.1` | Final pre-recording polish: visibility guard on stale `puzzle-loaded` events, image `onload`/`onerror` timer gating, native `--env-file-if-exists=.env` start script, synced docs metrics & clean BREO tree |
 
 ---
 
@@ -174,7 +175,7 @@ In accordance with university regulations for module **CIS046-3 Software for Ent
 | `src/routes/*.js` | Lenin Maharjan | Route mapping and `requireAuth` middleware protection verified by author. | [Express Routing](https://expressjs.com/en/guide/routing.html) |
 | `public/assets/fallback/*` | Marc Conrad (Puzzle Art) | Downloaded & localized from Marc Conrad's Banana dataset for offline failover. | [Marc Conrad Banana Dataset](https://marcconrad.com/uob/banana/doc.php) |
 | `public/js/eventBus.js` | Lenin Maharjan | Designed isolated `EventTarget` Pub/Sub & `?debug=true` telemetry; drafted with AI. | [MDN EventTarget](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget) |
-| `public/js/app.js` | Lenin Maharjan | Designed Pub/Sub orchestrator (< 350 lines) synced with server state & toasts; refactored with AI. | [DOM CustomEvent](https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent) |
+| `public/js/app.js` | Lenin Maharjan | Designed Pub/Sub orchestrator (~435 lines) synced with server state & toasts; refactored with AI. | [DOM CustomEvent](https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent) |
 | `public/js/gameState.js` | Lenin Maharjan | Designed scoring multipliers & timers; implementation drafted with AI. | [Window Timers](https://developer.mozilla.org/en-US/docs/Web/API/setInterval) |
 | `public/js/settings.js` | Lenin Maharjan | Designed DIP switch persistence; localStorage wrapper and zero-volume fix drafted with AI. | [Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) |
 | `public/js/audio.js` | Lenin Maharjan | Designed 8-bit sound envelopes; synthesizer drafted and volume handling refined with AI. | [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API) |

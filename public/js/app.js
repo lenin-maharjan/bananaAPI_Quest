@@ -75,6 +75,7 @@ async function checkExistingSession() {
 function stopActiveRound() {
   gameState.clearAutoAdvance();
   gameState.stopTimerInterval();
+  if (ui.puzzleImg) ui.puzzleImg.onload = ui.puzzleImg.onerror = null;
   ui.timerDisplay?.classList.remove('panic-pulse');
   ui.clearFeedbackBanner();
   ui.clearKeypadHighlights();
@@ -253,13 +254,10 @@ onEvent('auth-logout', resetToLoginView);
 onEvent('auth-expired', () => { resetToLoginView(); ui.showToast('SESSION EXPIRED — PLEASE LOG IN AGAIN', 'warning'); });
 
 onEvent('puzzle-loaded', (e) => {
+  if (!ui.gameSection || ui.gameSection.classList.contains('hidden')) return;
   gameState.clearAutoAdvance();
   currentRound += 1;
   ui.updateRoundBadge(currentRound);
-  if (ui.puzzleImg) {
-    ui.puzzleImg.onload = ui.puzzleImg.onerror = () => { ui.setPuzzleLoading(false); ui.puzzleImg.classList.remove('hidden'); };
-    ui.puzzleImg.src = e.detail.imageUrl;
-  }
   ui.guessContainer?.classList.remove('hidden');
   ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
   ui.guessInput.value = '';
@@ -267,7 +265,31 @@ onEvent('puzzle-loaded', (e) => {
   ui.clearKeypadHighlights();
   ui.guessInput.focus();
   ui.timerDisplay?.classList.remove('panic-pulse');
-  startRoundTimer();
+  const maxSeconds = settings.getTimerDifficulty();
+  ui.updateTimerDisplay(maxSeconds, false, maxSeconds);
+
+  let roundStarted = false;
+  if (ui.puzzleImg) {
+    ui.puzzleImg.onload = () => {
+      ui.setPuzzleLoading(false);
+      ui.puzzleImg.classList.remove('hidden');
+      if (!ui.gameSection || ui.gameSection.classList.contains('hidden')) return;
+      if (!roundStarted) {
+        roundStarted = true;
+        startRoundTimer();
+      }
+    };
+    ui.puzzleImg.onerror = () => {
+      ui.setPuzzleLoading(false);
+      ui.puzzleImg.classList.add('hidden');
+      ui.setGuessControlsDisabled(false);
+      ui.setFeedbackBanner('IMAGE LOAD FAILED — CLICK SKIP PUZZLE', 'miss');
+    };
+    ui.puzzleImg.src = e.detail.imageUrl;
+  } else {
+    startRoundTimer();
+  }
+
   const source = e.detail.source || 'LIVE_MARCCONRAD';
   if (source === 'FALLBACK_CACHE' && lastApiSource !== 'FALLBACK_CACHE') notifyApiModeToast(true);
   else if (source !== 'FALLBACK_CACHE' && lastApiSource === 'FALLBACK_CACHE') notifyApiModeToast(false);
