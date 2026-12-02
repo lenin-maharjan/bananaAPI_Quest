@@ -107,11 +107,63 @@ export function setGuessControlsDisabled(disabled) {
   if (guessInput) guessInput.disabled = disabled;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function buildPixelSvg(rects, size = 16, extraClass = '') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', extraClass ? `pixel-icon ${extraClass}` : 'pixel-icon');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [x, y, width, height, fill] of rects) {
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('x', String(x));
+    rect.setAttribute('y', String(y));
+    rect.setAttribute('width', String(width));
+    rect.setAttribute('height', String(height));
+    rect.setAttribute('fill', fill);
+    svg.appendChild(rect);
+  }
+  return svg;
+}
+
+const EYE_RECTS = [
+  [4, 4, 8, 2, '#fff8e7'],
+  [2, 6, 12, 4, '#fff8e7'],
+  [4, 10, 8, 2, '#fff8e7'],
+  [6, 6, 4, 4, '#1d4ed8'],
+  [7, 7, 2, 2, '#000000']
+];
+
+const LOCK_RECTS = [
+  [5, 2, 6, 2, '#cbd5e1'],
+  [5, 4, 2, 3, '#cbd5e1'],
+  [9, 4, 2, 3, '#cbd5e1'],
+  [3, 7, 10, 7, '#f7d51d'],
+  [7, 9, 2, 3, '#000000']
+];
+
+function createHeartRects(filled) {
+  const main = filled ? '#e63946' : '#334155';
+  const rects = [
+    [2, 3, 4, 3, main],
+    [10, 3, 4, 3, main],
+    [1, 4, 14, 4, main],
+    [3, 8, 10, 3, main],
+    [5, 11, 6, 2, main],
+    [7, 13, 2, 1, main]
+  ];
+  if (filled) rects.push([3, 4, 2, 2, '#fff8e7']);
+  return rects;
+}
+
 export function togglePasswordVisibility() {
   if (!passwordInput || !togglePasswordBtn) return;
   const isPwd = passwordInput.type === 'password';
   passwordInput.type = isPwd ? 'text' : 'password';
-  togglePasswordBtn.textContent = isPwd ? '🔒' : '👁️';
+  togglePasswordBtn.replaceChildren(buildPixelSvg(isPwd ? LOCK_RECTS : EYE_RECTS, 16));
 }
 
 export function resetStageToLogin() {
@@ -125,16 +177,20 @@ export function resetStageToLogin() {
 }
 
 /**
- * Updates the lives counter display in the HUD
+ * Updates the lives counter display in the HUD using pixel hearts
  * @param {number} lives
  */
 export function updateLivesDisplay(lives) {
   if (!livesDisplay) return;
-  if (lives > 0) {
-    livesDisplay.textContent = `LIVES: ${'❤️'.repeat(lives)}${'🖤'.repeat(3 - lives)}`;
-  } else {
-    livesDisplay.textContent = 'LIVES: 💀💀💀';
+  const clamped = Math.max(0, Math.min(3, Number(lives) || 0));
+  const label = document.createElement('span');
+  label.textContent = 'LIVES:';
+  const hearts = document.createElement('span');
+  hearts.className = 'pixel-hearts-wrap';
+  for (let i = 0; i < 3; i++) {
+    hearts.appendChild(buildPixelSvg(createHeartRects(i < clamped), 14, 'pixel-heart'));
   }
+  livesDisplay.replaceChildren(label, hearts);
 }
 
 /**
@@ -248,9 +304,13 @@ export function updateApiStatusPill(source, simulateOutage = false) {
   if (!apiStatusPill) return;
   const isFallback = source === 'FALLBACK_CACHE' || simulateOutage;
   apiStatusPill.className = isFallback ? 'api-status-pill api-fallback' : 'api-status-pill api-live';
-  apiStatusPill.textContent = isFallback
-    ? '[ 🟠 OFFLINE // CACHE ]'
-    : '[ 🟢 ONLINE // LIVE ]';
+  const textSpan = apiStatusPill.querySelector('.pill-text');
+  const label = isFallback ? 'OFFLINE: CACHE' : 'ONLINE: LIVE API';
+  if (textSpan) {
+    textSpan.textContent = label;
+  } else {
+    apiStatusPill.textContent = label;
+  }
 }
 
 /**
@@ -299,7 +359,8 @@ export function renderLeaderboard(leaderboard, difficulty = 45) {
     }
 
     leaderboard.forEach((entry, index) => {
-      const rankBadge = index === 0 ? '🥇 #1' : index === 1 ? '🥈 #2' : index === 2 ? '🥉 #3' : `#${index + 1}`;
+      const ordinals = ['1ST', '2ND', '3RD'];
+      const rankBadge = ordinals[index] || `${index + 1}TH`;
       const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : 'rank-default';
       const score = entry.high_score || entry.best_score || 0;
 
@@ -325,14 +386,11 @@ export function renderLeaderboard(leaderboard, difficulty = 45) {
     if (marqueeHigh) {
       marqueeHigh.textContent = '0000';
     }
-    const tierLabels = { 60: 'EASY (60S)', 45: 'NORMAL (45S)', 20: 'HARD (20S)' };
-    const tierLabel = tierLabels[Number(difficulty)] || 'NORMAL (45S)';
+    const tierLabels = { 60: '60S RELAXED', 45: '45S ARCADE', 20: '20S TURBO' };
+    const tierLabel = tierLabels[Number(difficulty)] || '45S ARCADE';
     const emptyMsg = document.createElement('div');
-    emptyMsg.style.textAlign = 'center';
-    emptyMsg.style.color = '#64748b';
-    emptyMsg.style.fontSize = '0.65rem';
-    emptyMsg.style.padding = '14px';
-    emptyMsg.textContent = `NO ${tierLabel} HIGH SCORES YET — CLAIM #1!`;
+    emptyMsg.className = 'lb-loading-row';
+    emptyMsg.textContent = `NO ${tierLabel} SCORES YET - CLAIM 1ST!`;
     leaderboardList.appendChild(emptyMsg);
   }
 }
@@ -346,11 +404,14 @@ export function renderLeaderboard(leaderboard, difficulty = 45) {
 export function applySettingsToUI(settings, isMuted, simulateOutage) {
   // 1. Audio Mute State
   if (sfxToggleBtn) {
-    sfxToggleBtn.textContent = isMuted ? '[🔇 SFX: OFF]' : '[🔊 SFX: ON]';
+    const labelSpan = sfxToggleBtn.querySelector('.btn-label');
+    const sfxText = isMuted ? 'SFX: OFF' : 'SFX: ON';
+    if (labelSpan) labelSpan.textContent = sfxText;
+    else sfxToggleBtn.textContent = sfxText;
     sfxToggleBtn.classList.toggle('muted', isMuted);
   }
   if (settingSfxToggle) {
-    settingSfxToggle.textContent = settings.sfxEnabled ? '[ 🔊 SFX: ON ]' : '[ 🔇 SFX: OFF ]';
+    settingSfxToggle.textContent = settings.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
     settingSfxToggle.classList.toggle('active-off', !settings.sfxEnabled);
   }
 
@@ -373,19 +434,19 @@ export function applySettingsToUI(settings, isMuted, simulateOutage) {
   // 4. CRT Scanlines
   document.body.classList.toggle('no-scanlines', !settings.crtEnabled);
   if (settingCrtToggle) {
-    settingCrtToggle.textContent = settings.crtEnabled ? '[ 📺 CRT: ON ]' : '[ 📺 CRT: OFF ]';
+    settingCrtToggle.textContent = settings.crtEnabled ? 'CRT: ON' : 'CRT: OFF';
     settingCrtToggle.classList.toggle('active-off', !settings.crtEnabled);
   }
 
   // 5. Screen Shake / Damage VFX
   if (settingVfxToggle) {
-    settingVfxToggle.textContent = settings.vfxEnabled ? '[ 💥 VFX: ON ]' : '[ 💥 VFX: OFF ]';
+    settingVfxToggle.textContent = settings.vfxEnabled ? 'SHAKE: ON' : 'SHAKE: OFF';
     settingVfxToggle.classList.toggle('active-off', !settings.vfxEnabled);
   }
 
   // 6. Outage Simulation
   if (settingApiToggle) {
-    settingApiToggle.textContent = simulateOutage ? '[ 🟠 SIMULATE OUTAGE ]' : '[ 🟢 LIVE MARCCONRAD ]';
+    settingApiToggle.textContent = simulateOutage ? 'OFFLINE CACHE' : 'LIVE API';
     settingApiToggle.classList.toggle('active-off', simulateOutage);
   }
   updateApiStatusPill(simulateOutage ? 'FALLBACK_CACHE' : 'LIVE_MARCCONRAD', simulateOutage);

@@ -121,7 +121,7 @@ async function runSmokeTests() {
       assert(htmlText.includes('BANANA QUEST'), 'Expected index.html to contain BANANA QUEST');
       assert(htmlText.includes('id="home-difficulty-selector"'), 'Expected index.html to contain home-difficulty-selector');
       assert(htmlText.includes('id="leaderboard-tabs"'), 'Expected index.html to contain leaderboard-tabs');
-      assert(htmlText.includes('[ 🟢 ONLINE // LIVE ]'), 'Expected index.html status pill default label to match ui.js');
+      assert(htmlText.includes('ONLINE: LIVE API'), 'Expected index.html status pill default label to match ui.js');
       assert(htmlText.includes('aria-label="Toggle password visibility"'), 'Expected explicit aria-label on password toggle');
       assert(htmlText.includes('aria-label="Close Settings"'), 'Expected explicit aria-label on settings close button');
       pass('Static /index.html includes hardened security headers, avoids unauthenticated cookies, and renders home difficulty selector');

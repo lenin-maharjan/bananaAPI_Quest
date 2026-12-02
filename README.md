@@ -3,7 +3,7 @@
 **Author:** Lenin Maharjan  
 **Student ID:** 2425736  
 **Module:** CIS046-3 Software for Enterprise  
-**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.6.0`)  
+**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.7.0`)  
 
 ---
 
@@ -152,6 +152,7 @@ All features and audits follow Git Flow branching, Conventional Commits, and non
 | `v1.3.0` | Theme 2 isolated `EventTarget` Pub/Sub bus (`eventBus.js`), opt-in `?debug=true` telemetry, arcade toast UX & release packaging |
 | `v1.4.0` | UI polish: visual timer drain bar, anti-CLS puzzle frame, HTTP `401` expiry recovery & ARIA / reduced-motion accessibility |
 | `v1.6.0` | Home difficulty pills (`7340dcf`), lifecycle security/failover fixes (`0e44f0d`) & separate Easy/Normal/Hard SQLite leaderboards |
+| `v1.7.0` | Authentic 1994 16-bit SNES/CPS-2 arcade cabinet UI overhaul (`border-radius: 0`, stepped pixel bevels, 16x16 SVG sprites, zero OS emojis) |
 
 ---
 
