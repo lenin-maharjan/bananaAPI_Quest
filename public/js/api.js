@@ -138,9 +138,13 @@ export async function submitScore() {
 }
 
 /**
- * Queries top 5 high scores from SQLite database
- * @returns {Promise<{ success: boolean, leaderboard: Array<{ username: string, high_score: number }> }>}
+ * Queries top 5 high scores per player from SQLite database (optionally filtered by difficulty)
+ * @param {number|string|null} [difficulty=null]
+ * @returns {Promise<{ success: boolean, difficulty?: number|string, leaderboard: Array<{ username: string, high_score: number, difficulty?: number }>, leaderboards?: Record<string, Array<{ username: string, high_score: number, difficulty: number }>> }>}
  */
-export async function fetchLeaderboard() {
-  return protectedFetchJson('/api/leaderboard', undefined, 'Failed to fetch leaderboard');
+export async function fetchLeaderboard(difficulty = null) {
+  const query = difficulty !== null && difficulty !== undefined
+    ? `?difficulty=${encodeURIComponent(difficulty)}`
+    : '';
+  return protectedFetchJson(`/api/leaderboard${query}`, undefined, 'Failed to fetch leaderboard');
 }

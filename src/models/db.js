@@ -69,6 +69,7 @@ db.serialize(() => {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT NOT NULL,
       score INTEGER NOT NULL,
+      difficulty INTEGER NOT NULL DEFAULT 45,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `;
@@ -82,6 +83,24 @@ db.serialize(() => {
     } else {
       // Print confirmation that scores table is ready
       console.log('Database schema verified: "scores" table is ready');
+    }
+  });
+
+  // Backward-compatible schema migration for existing database.sqlite tables missing "difficulty"
+  db.all('PRAGMA table_info(scores)', [], (pragmaErr, columns) => {
+    if (pragmaErr) {
+      console.error('Error inspecting scores schema:', pragmaErr.message);
+      return;
+    }
+    const hasDifficultyCol = Array.isArray(columns) && columns.some((col) => col.name === 'difficulty');
+    if (!hasDifficultyCol) {
+      db.run('ALTER TABLE scores ADD COLUMN difficulty INTEGER NOT NULL DEFAULT 45', (alterErr) => {
+        if (alterErr) {
+          console.error('Error migrating scores.difficulty column:', alterErr.message);
+        } else {
+          console.log('Database migration applied: added "difficulty" column to scores table');
+        }
+      });
     }
   });
 });

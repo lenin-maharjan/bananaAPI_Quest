@@ -23,28 +23,38 @@ import { emitEvent, onEvent } from './eventBus.js';
 
 const on = (el, evt, fn) => el && el.addEventListener(evt, fn);
 let lastApiSource = null;
+let activeLeaderboardDifficulty = 45;
+let leaderboardsByDifficulty = null;
 
-function notifyApiModeToast(isOffline) {
+const notifyApiModeToast = (isOffline) => {
   lastApiSource = isOffline ? 'FALLBACK_CACHE' : 'LIVE_MARCCONRAD';
   ui.showToast(isOffline ? 'OFFLINE CACHE ENGAGED — PLAYING LOCAL BACKUP' : 'CONNECTED TO LIVE BANANA API', isOffline ? 'warning' : 'info');
-}
+};
 
 // --- Settings & UI Synchronization ---
 function syncSettingsUI() {
   const cur = settings.getSettings();
-  audio.setAudioMuted(!cur.sfxEnabled);
-  audio.setSfxEnabled(cur.sfxEnabled);
-  audio.setAudioVolume(cur.volume);
+  audio.setAudioMuted(!cur.sfxEnabled); audio.setSfxEnabled(cur.sfxEnabled); audio.setAudioVolume(cur.volume);
   ui.applySettingsToUI(cur, !cur.sfxEnabled, cur.simulateOutage);
 }
 
-const initSettings = () => { settings.loadSavedSettings(); syncSettingsUI(); };
+const initSettings = () => { settings.loadSavedSettings(); activeLeaderboardDifficulty = settings.getTimerDifficulty(); syncSettingsUI(); };
 const toggleSfx = () => { const sfx = settings.toggleSfxEnabled(); settings.saveSettingsToStorage(); syncSettingsUI(); return sfx; };
 
 // --- Leaderboard & Session Management ---
+function renderActiveLeaderboard(diff = activeLeaderboardDifficulty) {
+  activeLeaderboardDifficulty = [20, 45, 60].includes(Number(diff)) ? Number(diff) : 45;
+  ui.setActiveLeaderboardTab(activeLeaderboardDifficulty);
+  if (leaderboardsByDifficulty) ui.renderLeaderboard(leaderboardsByDifficulty[String(activeLeaderboardDifficulty)] || [], activeLeaderboardDifficulty);
+}
+
 async function refreshLeaderboard() {
-  try { const data = await api.fetchLeaderboard(); if (data.success) ui.renderLeaderboard(data.leaderboard); }
-  catch (err) { console.error('Failed to fetch leaderboard:', err); }
+  try {
+    const data = await api.fetchLeaderboard(activeLeaderboardDifficulty);
+    if (!data.success) return;
+    if (data.leaderboards) leaderboardsByDifficulty = data.leaderboards;
+    ui.renderLeaderboard(data.leaderboards ? (data.leaderboards[String(activeLeaderboardDifficulty)] || []) : data.leaderboard, activeLeaderboardDifficulty);
+  } catch (err) { console.error('Failed to fetch leaderboard:', err); }
 }
 
 async function checkExistingSession() {
@@ -186,12 +196,7 @@ onEvent('auth-success', (e) => {
   if (ui.authMessage) ui.authMessage.textContent = '';
 });
 
-function resetToLoginView() {
-  stopActiveRound();
-  ui.resetStageToLogin();
-  gameState.resetStreak();
-  ui.updateStreakDisplay(0);
-}
+function resetToLoginView() { stopActiveRound(); leaderboardsByDifficulty = null; ui.resetStageToLogin(); gameState.resetStreak(); ui.updateStreakDisplay(0); }
 
 onEvent('auth-logout', resetToLoginView);
 onEvent('auth-expired', () => { resetToLoginView(); ui.showToast('SESSION EXPIRED — PLEASE LOG IN AGAIN', 'warning'); });
@@ -219,31 +224,27 @@ onEvent('guess-evaluated', (e) => (e.detail.correct ? handleCorrectGuess : handl
 
 onEvent('game-start', () => {
   gameState.resetRunState(settings.getTimerDifficulty());
-  ui.updateLivesDisplay(gameState.getLives());
-  ui.updateScoreDisplay(gameState.getScore());
-  ui.updateStreakDisplay(gameState.getStreak());
+  ui.updateLivesDisplay(gameState.getLives()); ui.updateScoreDisplay(gameState.getScore()); ui.updateStreakDisplay(gameState.getStreak());
   ui.timerDisplay?.classList.remove('panic-pulse');
 });
 
 onEvent('game-over', async (e) => {
-  audio.playArcadeSound('gameover');
-  ui.timerDisplay?.classList.remove('panic-pulse');
-  gameState.resetStreak();
-  ui.updateStreakDisplay(0);
+  audio.playArcadeSound('gameover'); ui.timerDisplay?.classList.remove('panic-pulse');
+  gameState.resetStreak(); ui.updateStreakDisplay(0);
   let finalScore = e.detail.finalScore ?? gameState.getScore();
   try {
     const data = await api.submitScore();
     if (data.success) {
       finalScore = data.score ?? finalScore;
-      gameState.setScore(finalScore);
-      ui.updateScoreDisplay(finalScore);
-      emitEvent('score-saved', { score: finalScore, dbRecord: data.scoreId, username: data.username });
+      gameState.setScore(finalScore); ui.updateScoreDisplay(finalScore);
+      emitEvent('score-saved', { score: finalScore, dbRecord: data.scoreId, username: data.username, difficulty: data.difficulty });
     }
   } catch (err) { console.error('Failed to persist score:', err); }
   ui.showGameOverModal(finalScore);
 });
 
 onEvent('score-saved', (e) => {
+  leaderboardsByDifficulty = null;
   const saved = e.detail.score || 0;
   const high = parseInt(ui.marqueeHigh ? ui.marqueeHigh.textContent : '0', 10) || 0;
   if (saved > high && ui.marqueeHigh) ui.marqueeHigh.textContent = String(saved).padStart(4, '0');
@@ -258,10 +259,11 @@ on(ui.settingsModal, 'click', (e) => e.target === ui.settingsModal && (audio.pla
 on(ui.settingSfxToggle, 'click', () => { toggleSfx(); audio.playArcadeSound('click'); });
 on(ui.settingVolumeSlider, 'input', (e) => { settings.updateSetting('volume', +e.target.value); audio.setAudioVolume(+e.target.value); syncSettingsUI(); });
 on(ui.settingVolumeSlider, 'change', () => audio.playArcadeSound('click'));
-function applyDifficultySelection(diff) { settings.updateSetting('timerDifficulty', diff); settings.saveSettingsToStorage(); syncSettingsUI(); audio.playArcadeSound('click'); emitEvent('settings-updated', { timerDifficulty: diff }); }
+function applyDifficultySelection(diff) { settings.updateSetting('timerDifficulty', diff); settings.saveSettingsToStorage(); syncSettingsUI(); audio.playArcadeSound('click'); emitEvent('settings-updated', { timerDifficulty: diff }); renderActiveLeaderboard(diff); }
 
 on(ui.settingDifficultySelect, 'change', (e) => applyDifficultySelection(+e.target.value));
 ui.homeDifficultyBtns?.forEach((btn) => on(btn, 'click', () => applyDifficultySelection(parseInt(btn.dataset.difficulty, 10))));
+ui.leaderboardTabBtns?.forEach((btn) => on(btn, 'click', () => { audio.playArcadeSound('click'); renderActiveLeaderboard(parseInt(btn.dataset.lbDifficulty, 10)); if (!leaderboardsByDifficulty) refreshLeaderboard(); }));
 on(ui.settingCrtToggle, 'click', () => { settings.toggleCrtEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
 on(ui.settingVfxToggle, 'click', () => { settings.toggleVfxEnabled(); syncSettingsUI(); audio.playArcadeSound('click'); });
 on(ui.settingApiToggle, 'click', () => toggleOutageMode(true));

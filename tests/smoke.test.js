@@ -120,6 +120,7 @@ async function runSmokeTests() {
       const htmlText = await indexRes.text();
       assert(htmlText.includes('BANANA QUEST'), 'Expected index.html to contain BANANA QUEST');
       assert(htmlText.includes('id="home-difficulty-selector"'), 'Expected index.html to contain home-difficulty-selector');
+      assert(htmlText.includes('id="leaderboard-tabs"'), 'Expected index.html to contain leaderboard-tabs');
       assert(htmlText.includes('[ 🟢 ONLINE // LIVE ]'), 'Expected index.html status pill default label to match ui.js');
       assert(htmlText.includes('aria-label="Toggle password visibility"'), 'Expected explicit aria-label on password toggle');
       assert(htmlText.includes('aria-label="Close Settings"'), 'Expected explicit aria-label on settings close button');
@@ -533,10 +534,94 @@ async function runSmokeTests() {
       const leaderData = await leaderRes.json();
       assert.strictEqual(leaderData.success, true);
       assert(Array.isArray(leaderData.leaderboard), 'Leaderboard must return an array');
+      assert(leaderData.leaderboards && Array.isArray(leaderData.leaderboards['45']), 'Grouped leaderboards object must include tier 45');
       const found = leaderData.leaderboard.find((entry) => entry.username === testUsername);
       assert(found, `Expected score record for ${testUsername} in leaderboard`);
       assert.strictEqual(found.high_score, verifiedServerScore);
       pass(`Leaderboard displays authoritative ${found.high_score} PTS record for "${testUsername}"`);
+
+      // Verify Hard (20s) score isolation across difficulty tiers and ?difficulty=all
+      const hardAgent = `hard_${String(Date.now()).slice(-8)}`;
+      const hardRegRes = await fetch(`${baseUrl}/api/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: hardAgent, password: testPassword })
+      });
+      assert.strictEqual(hardRegRes.status, 201);
+
+      const hardLoginRes = await fetch(`${baseUrl}/api/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: hardAgent, password: testPassword })
+      });
+      assert.strictEqual(hardLoginRes.status, 200);
+      const hardCookie = (hardLoginRes.headers.get('set-cookie') || '').split(';')[0];
+
+      const hardStartRes = await fetch(`${baseUrl}/api/game/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: hardCookie },
+        body: JSON.stringify({ difficulty: 20 })
+      });
+      assert.strictEqual(hardStartRes.status, 200);
+
+      const hardPuzzleRes = await fetch(`${baseUrl}/api/puzzle?simulateOutage=true`, { headers: { Cookie: hardCookie } });
+      const hardPuzzleData = await hardPuzzleRes.json();
+      const hardBankMatch = FALLBACK_PUZZLE_BANK.find((p) => p.question === hardPuzzleData.question);
+      await fetch(`${baseUrl}/api/check-answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: hardCookie },
+        body: JSON.stringify({ guess: hardBankMatch.solution })
+      });
+
+      const hardSaveRes = await fetch(`${baseUrl}/api/score`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: hardCookie },
+        body: JSON.stringify({})
+      });
+      const hardSaveData = await hardSaveRes.json();
+      assert.strictEqual(hardSaveData.difficulty, 20, 'Saved score must record difficulty 20');
+      const hardScore = hardSaveData.score;
+
+      const hardLbRes = await fetch(`${baseUrl}/api/leaderboard?difficulty=20`, { headers: { Cookie: hardCookie } });
+      assert.strictEqual(hardLbRes.status, 200);
+      const hardLbData = await hardLbRes.json();
+      assert.strictEqual(hardLbData.difficulty, 20);
+      assert(hardLbData.leaderboard.some((r) => r.username === hardAgent && r.high_score === hardScore), 'Hard leaderboard must contain hard score');
+      assert(hardLbData.leaderboards['20'].some((r) => r.username === hardAgent && r.high_score === hardScore), 'leaderboards["20"] must contain hard score');
+      assert(!hardLbData.leaderboards['45'].some((r) => r.username === hardAgent), 'Hard score must not leak into Normal (45s) leaderboard');
+      assert(!hardLbData.leaderboards['60'].some((r) => r.username === hardAgent), 'Hard score must not leak into Easy (60s) leaderboard');
+
+      const allLbRes = await fetch(`${baseUrl}/api/leaderboard?difficulty=all`, { headers: { Cookie: hardCookie } });
+      const allLbData = await allLbRes.json();
+      assert.strictEqual(allLbData.difficulty, 'all');
+      assert(allLbData.leaderboard.some((r) => r.username === hardAgent), 'Overall ?difficulty=all must include hard score');
+      pass('Difficulty-scoped Top 5 leaderboards isolate Hard (20s) scores cleanly from Normal (45s) and Easy (60s)');
+
+      // Verify backward-compatible PRAGMA + ALTER TABLE migration on legacy scores table
+      const sqlite3 = require('sqlite3');
+      const migratedRow = await new Promise((resolve, reject) => {
+        const legacyDb = new sqlite3.Database(':memory:');
+        legacyDb.serialize(() => {
+          legacyDb.run('CREATE TABLE scores (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, score INTEGER NOT NULL)');
+          legacyDb.run('INSERT INTO scores (username, score) VALUES (?, ?)', ['legacy_player', 350]);
+          legacyDb.all('PRAGMA table_info(scores)', [], (pErr, cols) => {
+            if (pErr) return reject(pErr);
+            const hasDiff = cols.some((c) => c.name === 'difficulty');
+            if (!hasDiff) {
+              legacyDb.run('ALTER TABLE scores ADD COLUMN difficulty INTEGER NOT NULL DEFAULT 45', (aErr) => {
+                if (aErr) return reject(aErr);
+                legacyDb.get('SELECT username, score, difficulty FROM scores WHERE username = ?', ['legacy_player'], (gErr, row) => {
+                  legacyDb.close();
+                  if (gErr) return reject(gErr);
+                  resolve(row);
+                });
+              });
+            }
+          });
+        });
+      });
+      assert.strictEqual(migratedRow.difficulty, 45, 'Legacy migrated score rows must default to difficulty 45');
+      pass('SQLite legacy scores table migration adds difficulty column defaulting to 45 without data loss');
     } catch (err) {
       fail('Leaderboard retrieval', err);
     }

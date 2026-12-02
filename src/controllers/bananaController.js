@@ -178,6 +178,12 @@ exports.checkAnswer = (req, res) => {
   });
 };
 
+function queryAll(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
+  });
+}
+
 /**
  * Controller method to save authoritative server-verified score tied to authenticated user
  */
@@ -185,8 +191,11 @@ exports.saveScore = (req, res) => {
   // Retrieve authenticated username directly from server-side session (Virtual Identity)
   const username = req.session.username;
 
-  // Strictly read score from server session and ignore any client-supplied req.body.score
+  // Strictly read score and validated difficulty from server session and ignore any client-supplied score
   const verifiedScore = Math.max(0, parseInt(req.session.score, 10) || 0);
+  const difficulty = ALLOWED_DIFFICULTIES.includes(Number(req.session.difficulty))
+    ? Number(req.session.difficulty)
+    : DEFAULT_DIFFICULTY;
 
   // Reset run state immediately to prevent double-submission or post-submit play without startGame
   req.session.score = 0;
@@ -196,10 +205,10 @@ exports.saveScore = (req, res) => {
   req.session.puzzleIssuedAt = null;
 
   // Parameterized SQL INSERT statement to prevent SQL injection
-  const sql = 'INSERT INTO scores (username, score) VALUES (?, ?)';
+  const sql = 'INSERT INTO scores (username, score, difficulty) VALUES (?, ?, ?)';
 
   // Insert verified score record into SQLite database
-  db.run(sql, [username, verifiedScore], function (err) {
+  db.run(sql, [username, verifiedScore, difficulty], function (err) {
     if (err) {
       console.error('Error saving score to database:', err.message);
       return res.status(500).json({ success: false, message: 'Database error saving score' });
@@ -210,33 +219,62 @@ exports.saveScore = (req, res) => {
       message: 'Score successfully recorded on leaderboard!',
       scoreId: this.lastID,
       username,
-      score: verifiedScore
+      score: verifiedScore,
+      difficulty
     });
   });
 };
 
 /**
- * Controller method to fetch top 5 high scores aggregated by player
+ * Controller method to fetch difficulty-scoped Top 5 high scores aggregated by player
  */
-exports.getLeaderboard = (req, res) => {
-  // Parameterized aggregate SQL query retrieving top 5 highest scores per player
-  const sql = `
-    SELECT username, MAX(score) AS high_score 
-    FROM scores 
-    GROUP BY username 
-    ORDER BY high_score DESC 
+exports.getLeaderboard = async (req, res) => {
+  const tierSql = `
+    SELECT username, MAX(score) AS high_score, difficulty
+    FROM scores
+    WHERE difficulty = ?
+    GROUP BY username
+    ORDER BY high_score DESC
+    LIMIT 5
+  `;
+  const overallSql = `
+    SELECT username, MAX(score) AS high_score
+    FROM scores
+    GROUP BY username
+    ORDER BY high_score DESC
     LIMIT 5
   `;
 
-  // Query SQLite database for top leaderboard records
-  db.all(sql, [], (err, rows) => {
-    if (err) {
-      console.error('Error fetching leaderboard:', err.message);
-      return res.status(500).json({ success: false, message: 'Database error fetching leaderboard' });
-    }
+  const isAllMode = String(req.query.difficulty || '').toLowerCase() === 'all';
+  const selectedDiff = ALLOWED_DIFFICULTIES.includes(Number(req.query.difficulty))
+    ? Number(req.query.difficulty)
+    : DEFAULT_DIFFICULTY;
 
-    return res.json({ success: true, leaderboard: rows });
-  });
+  try {
+    const [easyRows, normalRows, hardRows, allRows] = await Promise.all([
+      queryAll(tierSql, [60]),
+      queryAll(tierSql, [45]),
+      queryAll(tierSql, [20]),
+      isAllMode ? queryAll(overallSql) : Promise.resolve(null)
+    ]);
+
+    const leaderboards = {
+      '60': easyRows,
+      '45': normalRows,
+      '20': hardRows
+    };
+    const leaderboard = isAllMode ? allRows : leaderboards[String(selectedDiff)];
+
+    return res.json({
+      success: true,
+      difficulty: isAllMode ? 'all' : selectedDiff,
+      leaderboard,
+      leaderboards
+    });
+  } catch (err) {
+    console.error('Error fetching leaderboard:', err.message);
+    return res.status(500).json({ success: false, message: 'Database error fetching leaderboard' });
+  }
 };
 
 // Re-export fallback puzzle bank for backward compatibility and test verification
