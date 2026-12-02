@@ -18,11 +18,12 @@
 
 ---
 
-## 🎨 UI/UX & Accessibility Polish (`v1.4.0+`)
+## 🎨 1994 Hardware Cabinet UI/UX Overhaul (`v1.7.0`)
 
-- **One-Click Home Difficulty Selector & Scoped Top 5 Leaderboards (`v1.6.0`)**: Tactile `EASY · 60S`, `NORMAL · 45S`, and `HARD · 20S` buttons inside `#dashboard-section` stay synced with the Settings `<select>` and switch the per-tier Hall of Fame tabs (`#leaderboard-tabs`), backed by non-destructive SQLite schema migration (`difficulty` column).
-- **Visual Timer Progress Bar & Zero-CLS Puzzle Frame**: Color-shifting countdown drain bar (`#timer-bar-fill`: green -> yellow -> pulsing red) above a fixed `min-height: 220px` monitor frame with `DECODING PUZZLE...` state.
-- **Single-Screen Fit & Controls Legend**: `@media (max-height: 820px)` rules plus footer `[0-9] INSTANT GUESS • [F] TOGGLE API FAILOVER • [ESC] CLOSE MODAL`.
+- **Tabletop Chassis, Recessed CRT & Pixel SVGs**: Physical charcoal arcade bezel (`.cabinet-chassis`) with corner screws and speaker vents housing a cobalt-navy recessed CRT screen (`#13182e`), zero blurry neon glows, sharp `0px` pixel geometry, custom `16×16` `crispEdges` SVG sprites (zero OS emojis), and Sanwa-style plunger buttons synced live to physical `0–9` keystrokes (`.is-pressed`).
+- **One-Click Home Difficulty Selector & Scoped Top 5 Leaderboards (`v1.6.0`–`v1.7.0`)**: Tactile `60S RELAXED`, `45S ARCADE`, and `20S TURBO` buttons inside `#dashboard-section` stay synced with Settings and switch the folder-style Hall of Fame tabs (`#leaderboard-tabs`), backed by non-destructive SQLite schema migration (`difficulty` column).
+- **Segmented LED Timer Bar & Zero-CLS Viewport**: Color-shifting segmented countdown drain bar (`#timer-bar-fill`) above a fixed `min-height: 220px` monitor frame (`DECODING STAGE...`).
+- **Single-Screen Fit & Control Deck Legend**: `@media (max-height: 850px)` layout optimization for `1280×720` / `1440×900` screens plus engraved metal footer `KEYS [0-9] FIRE ANSWER · KEY [F] LINK / CACHE FAILOVER · KEY [ESC] CLOSE MENU`.
 - **Graceful HTTP 401 Session Expiry & Reduced Motion**: Protected fetches emit `auth-expired` to return safely to Login with an arcade toast, while `@media (prefers-reduced-motion: reduce)` and `aria-live` / `aria-label` tags support assistive preferences.
 
 ---
@@ -152,7 +153,7 @@ All features and audits follow Git Flow branching, Conventional Commits, and non
 | `v1.3.0` | Theme 2 isolated `EventTarget` Pub/Sub bus (`eventBus.js`), opt-in `?debug=true` telemetry, arcade toast UX & release packaging |
 | `v1.4.0` | UI polish: visual timer drain bar, anti-CLS puzzle frame, HTTP `401` expiry recovery & ARIA / reduced-motion accessibility |
 | `v1.6.0` | Home difficulty pills (`7340dcf`), lifecycle security/failover fixes (`0e44f0d`) & separate Easy/Normal/Hard SQLite leaderboards |
-| `v1.7.0` | Authentic 1994 16-bit SNES/CPS-2 arcade cabinet UI overhaul (`border-radius: 0`, stepped pixel bevels, 16x16 SVG sprites, zero OS emojis) |
+| `v1.7.0` | Creative-developer 1994 hardware tabletop arcade cabinet & recessed CRT UI overhaul, 16x16 pixel-art SVGs, Sanwa keycap press sync & `Escape` modal UX |
 
 ---
 

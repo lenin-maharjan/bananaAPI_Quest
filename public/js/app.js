@@ -247,7 +247,7 @@ onEvent('score-saved', (e) => {
   leaderboardsByDifficulty = null;
   const saved = e.detail.score || 0;
   const high = parseInt(ui.marqueeHigh ? ui.marqueeHigh.textContent : '0', 10) || 0;
-  if (saved > high && ui.marqueeHigh) ui.marqueeHigh.textContent = String(saved).padStart(4, '0');
+  if (saved > high && ui.marqueeHigh) ui.marqueeHigh.textContent = String(saved).padStart(6, '0');
 });
 
 // --- DOM Event Wiring ---
@@ -274,23 +274,24 @@ on(ui.modalMenuBtn, 'click', () => { audio.playArcadeSound('click'); ui.hideGame
 
 ui.keypadButtons?.forEach((btn) => on(btn, 'click', () => {
   if (ui.submitGuessBtn.disabled || gameState.isSubmittingGuess()) return;
-  audio.playArcadeSound('click');
-  ui.guessInput.value = btn.dataset.val;
-  ui.submitGuessBtn.click();
+  audio.playArcadeSound('click'); ui.guessInput.value = btn.dataset.val; ui.submitGuessBtn.click();
 }));
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') return ui.settingsModal?.classList.contains('hidden') || ui.hideSettingsModal();
+  if (e.key === 'Escape') {
+    if (ui.settingsModal && !ui.settingsModal.classList.contains('hidden')) return ui.hideSettingsModal();
+    if (ui.gameOverModal && !ui.gameOverModal.classList.contains('hidden')) return ui.modalMenuBtn?.click();
+    return;
+  }
   const inGame = ui.gameSection && !ui.gameSection.classList.contains('hidden');
   const modalOpen = (ui.gameOverModal && !ui.gameOverModal.classList.contains('hidden')) || (ui.settingsModal && !ui.settingsModal.classList.contains('hidden'));
-  if (inGame && !modalOpen) {
-    if (e.key >= '0' && e.key <= '9' && !ui.submitGuessBtn.disabled && !gameState.isSubmittingGuess()) {
-      e.preventDefault();
-      audio.playArcadeSound('click');
-      ui.guessInput.value = e.key;
-      ui.submitGuessBtn.click();
-    } else if (e.key.toLowerCase() === 'f') ui.apiStatusPill?.click();
-  }
+  if (!inGame || modalOpen) return;
+  if (e.key >= '0' && e.key <= '9' && !ui.submitGuessBtn.disabled && !gameState.isSubmittingGuess()) {
+    e.preventDefault();
+    const keyBtn = document.querySelector(`.keypad-btn[data-val="${e.key}"]`);
+    if (keyBtn) { keyBtn.classList.add('is-pressed'); setTimeout(() => keyBtn.classList.remove('is-pressed'), 140); }
+    audio.playArcadeSound('click'); ui.guessInput.value = e.key; ui.submitGuessBtn.click();
+  } else if (e.key.toLowerCase() === 'f') ui.apiStatusPill?.click();
 });
 
 on(ui.guessInput, 'input', (e) => {
