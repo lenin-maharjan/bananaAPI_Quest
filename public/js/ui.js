@@ -130,23 +130,67 @@ function buildPixelSvg(rects, size = 16, extraClass = '') {
 }
 
 const EYE_RECTS = [
-  [4, 4, 8, 2, '#fff8e7'],
-  [2, 6, 12, 4, '#fff8e7'],
-  [4, 10, 8, 2, '#fff8e7'],
-  [6, 6, 4, 4, '#1d4ed8'],
-  [7, 7, 2, 2, '#000000']
+  [4, 4, 8, 2, '#f4f1de'],
+  [2, 6, 12, 4, '#f4f1de'],
+  [4, 10, 8, 2, '#f4f1de'],
+  [6, 6, 4, 4, '#2ec4b6'],
+  [7, 7, 2, 2, '#070912']
 ];
 
 const LOCK_RECTS = [
-  [5, 2, 6, 2, '#cbd5e1'],
-  [5, 4, 2, 3, '#cbd5e1'],
-  [9, 4, 2, 3, '#cbd5e1'],
-  [3, 7, 10, 7, '#f7d51d'],
-  [7, 9, 2, 3, '#000000']
+  [5, 2, 6, 2, '#b8bfd6'],
+  [5, 4, 2, 3, '#b8bfd6'],
+  [9, 4, 2, 3, '#b8bfd6'],
+  [3, 7, 10, 7, '#f5b700'],
+  [7, 9, 2, 3, '#070912']
 ];
 
+const SPEAKER_ON_RECTS = [
+  [2, 6, 3, 4, 'currentColor'],
+  [5, 4, 2, 8, 'currentColor'],
+  [7, 2, 2, 12, 'currentColor'],
+  [11, 5, 1, 6, 'currentColor'],
+  [13, 3, 1, 10, 'currentColor']
+];
+
+const SPEAKER_OFF_RECTS = [
+  [2, 6, 3, 4, 'currentColor'],
+  [5, 4, 2, 8, 'currentColor'],
+  [7, 2, 2, 12, 'currentColor'],
+  [11, 5, 1, 2, '#e63946'],
+  [13, 5, 1, 2, '#e63946'],
+  [12, 7, 1, 2, '#e63946'],
+  [11, 9, 1, 2, '#e63946'],
+  [13, 9, 1, 2, '#e63946']
+];
+
+const FLAME_RECTS = [
+  [8, 1, 3, 3, '#f5b700'],
+  [6, 4, 5, 3, '#f5b700'],
+  [4, 7, 8, 3, '#f59e0b'],
+  [5, 10, 6, 4, '#e63946']
+];
+
+const CROWN_RECTS = [
+  [2, 4, 2, 7, '#f5b700'],
+  [7, 2, 2, 9, '#f5b700'],
+  [12, 4, 2, 7, '#f5b700'],
+  [2, 8, 12, 4, '#f5b700'],
+  [2, 12, 12, 2, '#b87d00']
+];
+
+function createTrophyRects(color) {
+  return [
+    [4, 2, 8, 6, color],
+    [2, 3, 2, 3, color],
+    [12, 3, 2, 3, color],
+    [6, 8, 4, 3, color],
+    [4, 11, 8, 3, color]
+  ];
+}
+
 function createHeartRects(filled) {
-  const main = filled ? '#e63946' : '#334155';
+  const main = filled ? '#e63946' : '#2b3558';
   const rects = [
     [2, 3, 4, 3, main],
     [10, 3, 4, 3, main],
@@ -155,7 +199,7 @@ function createHeartRects(filled) {
     [5, 11, 6, 2, main],
     [7, 13, 2, 1, main]
   ];
-  if (filled) rects.push([3, 4, 2, 2, '#fff8e7']);
+  if (filled) rects.push([3, 4, 2, 2, '#f4f1de']);
   return rects;
 }
 
@@ -200,7 +244,7 @@ export function updateLivesDisplay(lives) {
 export function updateScoreDisplay(currentScore) {
   const formatted = String(currentScore).padStart(4, '0');
   if (scoreDisplay) scoreDisplay.textContent = `SCORE: ${formatted}`;
-  if (marquee1Up) marquee1Up.textContent = formatted;
+  if (marquee1Up) marquee1Up.textContent = String(currentScore).padStart(6, '0');
 }
 
 /**
@@ -243,7 +287,9 @@ export function updateTimerDisplay(seconds, isPanic = false, maxSeconds = 45) {
  */
 export function updateStreakDisplay(streak) {
   if (!streakDisplay) return;
-  streakDisplay.textContent = `STREAK: ${streak}X`;
+  const textSpan = document.createElement('span');
+  textSpan.textContent = `COMBO: ${streak}X`;
+  streakDisplay.replaceChildren(buildPixelSvg(FLAME_RECTS, 14), textSpan);
   streakDisplay.classList.remove('streak-active', 'streak-fire');
   if (streak >= 3) {
     streakDisplay.classList.add('streak-fire');
@@ -305,7 +351,7 @@ export function updateApiStatusPill(source, simulateOutage = false) {
   const isFallback = source === 'FALLBACK_CACHE' || simulateOutage;
   apiStatusPill.className = isFallback ? 'api-status-pill api-fallback' : 'api-status-pill api-live';
   const textSpan = apiStatusPill.querySelector('.pill-text');
-  const label = isFallback ? 'OFFLINE: CACHE' : 'ONLINE: LIVE API';
+  const label = isFallback ? 'LOCAL CACHE' : 'LIVE FEED';
   if (textSpan) {
     textSpan.textContent = label;
   } else {
@@ -355,12 +401,11 @@ export function renderLeaderboard(leaderboard, difficulty = 45) {
   if (leaderboard && leaderboard.length > 0) {
     const topScore = leaderboard[0].high_score || leaderboard[0].best_score || 0;
     if (marqueeHigh) {
-      marqueeHigh.textContent = String(topScore).padStart(4, '0');
+      marqueeHigh.textContent = String(topScore).padStart(6, '0');
     }
 
     leaderboard.forEach((entry, index) => {
-      const ordinals = ['1ST', '2ND', '3RD'];
-      const rankBadge = ordinals[index] || `${index + 1}TH`;
+      const rankBadge = `#${index + 1}`;
       const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : 'rank-default';
       const score = entry.high_score || entry.best_score || 0;
 
@@ -368,29 +413,42 @@ export function renderLeaderboard(leaderboard, difficulty = 45) {
       row.className = 'leaderboard-row';
 
       const rankSpan = document.createElement('span');
-      rankSpan.className = rankClass;
-      rankSpan.textContent = rankBadge;
+      rankSpan.className = `lb-rank-cell ${rankClass}`;
+      if (index === 0) {
+        rankSpan.appendChild(buildPixelSvg(CROWN_RECTS, 14));
+      } else if (index === 1) {
+        rankSpan.appendChild(buildPixelSvg(createTrophyRects('#e2e8f0'), 14));
+      } else if (index === 2) {
+        rankSpan.appendChild(buildPixelSvg(createTrophyRects('#f59e0b'), 14));
+      }
+      const rankNum = document.createElement('span');
+      rankNum.textContent = rankBadge;
+      rankSpan.appendChild(rankNum);
 
       const usernameSpan = document.createElement('span');
-      usernameSpan.className = rankClass;
+      usernameSpan.className = `lb-user-cell ${rankClass}`;
       usernameSpan.textContent = entry.username;
 
+      const leaderDots = document.createElement('span');
+      leaderDots.className = 'lb-leader-dots';
+      leaderDots.setAttribute('aria-hidden', 'true');
+
       const scoreSpan = document.createElement('span');
-      scoreSpan.className = 'score-gold';
+      scoreSpan.className = 'lb-score-cell score-gold';
       scoreSpan.textContent = `${String(score).padStart(4, '0')} PTS`;
 
-      row.append(rankSpan, usernameSpan, scoreSpan);
+      row.append(rankSpan, usernameSpan, leaderDots, scoreSpan);
       leaderboardList.appendChild(row);
     });
   } else {
     if (marqueeHigh) {
-      marqueeHigh.textContent = '0000';
+      marqueeHigh.textContent = '000000';
     }
-    const tierLabels = { 60: '60S RELAXED', 45: '45S ARCADE', 20: '20S TURBO' };
-    const tierLabel = tierLabels[Number(difficulty)] || '45S ARCADE';
+    const tierLabels = { 60: 'EASY 60S', 45: 'NORMAL 45S', 20: 'HARD 20S' };
+    const tierLabel = tierLabels[Number(difficulty)] || 'NORMAL 45S';
     const emptyMsg = document.createElement('div');
     emptyMsg.className = 'lb-loading-row';
-    emptyMsg.textContent = `NO ${tierLabel} SCORES YET - CLAIM 1ST!`;
+    emptyMsg.textContent = `NO ${tierLabel} SCORES YET - CLAIM #1!`;
     leaderboardList.appendChild(emptyMsg);
   }
 }
@@ -404,14 +462,17 @@ export function renderLeaderboard(leaderboard, difficulty = 45) {
 export function applySettingsToUI(settings, isMuted, simulateOutage) {
   // 1. Audio Mute State
   if (sfxToggleBtn) {
-    const labelSpan = sfxToggleBtn.querySelector('.btn-label');
-    const sfxText = isMuted ? 'SFX: OFF' : 'SFX: ON';
-    if (labelSpan) labelSpan.textContent = sfxText;
-    else sfxToggleBtn.textContent = sfxText;
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'btn-label';
+    labelSpan.textContent = isMuted ? 'SFX OFF' : 'SFX';
+    sfxToggleBtn.replaceChildren(
+      buildPixelSvg(isMuted ? SPEAKER_OFF_RECTS : SPEAKER_ON_RECTS, 14),
+      labelSpan
+    );
     sfxToggleBtn.classList.toggle('muted', isMuted);
   }
   if (settingSfxToggle) {
-    settingSfxToggle.textContent = settings.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+    settingSfxToggle.textContent = settings.sfxEnabled ? 'ON' : 'OFF';
     settingSfxToggle.classList.toggle('active-off', !settings.sfxEnabled);
   }
 
@@ -434,19 +495,19 @@ export function applySettingsToUI(settings, isMuted, simulateOutage) {
   // 4. CRT Scanlines
   document.body.classList.toggle('no-scanlines', !settings.crtEnabled);
   if (settingCrtToggle) {
-    settingCrtToggle.textContent = settings.crtEnabled ? 'CRT: ON' : 'CRT: OFF';
+    settingCrtToggle.textContent = settings.crtEnabled ? 'ON' : 'OFF';
     settingCrtToggle.classList.toggle('active-off', !settings.crtEnabled);
   }
 
   // 5. Screen Shake / Damage VFX
   if (settingVfxToggle) {
-    settingVfxToggle.textContent = settings.vfxEnabled ? 'SHAKE: ON' : 'SHAKE: OFF';
+    settingVfxToggle.textContent = settings.vfxEnabled ? 'ON' : 'OFF';
     settingVfxToggle.classList.toggle('active-off', !settings.vfxEnabled);
   }
 
   // 6. Outage Simulation
   if (settingApiToggle) {
-    settingApiToggle.textContent = simulateOutage ? 'OFFLINE CACHE' : 'LIVE API';
+    settingApiToggle.textContent = simulateOutage ? 'LOCAL CACHE' : 'LIVE FEED';
     settingApiToggle.classList.toggle('active-off', simulateOutage);
   }
   updateApiStatusPill(simulateOutage ? 'FALLBACK_CACHE' : 'LIVE_MARCCONRAD', simulateOutage);
