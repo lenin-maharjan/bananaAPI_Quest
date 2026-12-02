@@ -46,6 +46,7 @@ export const timerDisplay = document.getElementById('timer-display');
 export const timerBarFill = document.getElementById('timer-bar-fill');
 export const livesDisplay = document.getElementById('lives-display');
 export const puzzleImg = document.getElementById('puzzle-img');
+export const puzzleRoundBadge = document.getElementById('puzzle-round-badge');
 export const puzzleLoadingIndicator = document.getElementById('puzzle-loading-indicator');
 export const fetchPuzzleBtn = document.getElementById('fetch-puzzle-btn');
 export const guessContainer = document.getElementById('guess-container');
@@ -80,6 +81,13 @@ export const gameOverModal = document.getElementById('game-over-modal');
 export const modalScoreText = document.getElementById('modal-score-text');
 export const modalRetryBtn = document.getElementById('modal-retry-btn');
 export const modalMenuBtn = document.getElementById('modal-menu-btn');
+
+// Cache Hardware Telemetry Bezel Elements
+export const techTelemetryBar = document.getElementById('tech-telemetry-bar');
+export const teleSource = document.getElementById('tele-source');
+export const teleBuffer = document.getElementById('tele-buffer');
+export const teleRtt = document.getElementById('tele-rtt');
+export const teleSession = document.getElementById('tele-session');
 
 /**
  * Transitions between the 3 distinct application views (login, dashboard, game)
@@ -303,6 +311,8 @@ export function resetStageToLogin() {
   guessContainer?.classList.add('hidden');
   clearFeedbackBanner();
   clearKeypadHighlights();
+  updateRoundBadge(1);
+  updateTelemetry({ source: 'STANDBY', prefetched: null, rttMs: null, sessionState: 'GUEST' });
   timerDisplay?.classList.remove('panic-pulse');
 }
 
@@ -456,6 +466,67 @@ export function updateApiStatusPill(source, simulateOutage = false) {
     textSpan.textContent = label;
   } else {
     apiStatusPill.textContent = label;
+  }
+}
+
+/**
+ * Updates the corner round counter badge inside the puzzle CRT monitor frame.
+ * @param {number} roundNumber
+ */
+export function updateRoundBadge(roundNumber) {
+  if (!puzzleRoundBadge) return;
+  const safeRound = Math.max(1, parseInt(roundNumber, 10) || 1);
+  puzzleRoundBadge.textContent = `ROUND ${String(safeRound).padStart(2, '0')}`;
+}
+
+/**
+ * Updates the live hardware telemetry strip badges (`LINK`, `BUFFER`, `RTT`, `IDENTITY`).
+ * @param {object} [metrics]
+ * @param {string|null} [metrics.source]
+ * @param {boolean|null} [metrics.prefetched]
+ * @param {number|string|null} [metrics.rttMs]
+ * @param {string|boolean|null} [metrics.sessionState]
+ */
+export function updateTelemetry({ source, prefetched, rttMs, sessionState } = {}) {
+  if (source !== undefined && teleSource) {
+    teleSource.classList.remove('is-live', 'is-cache');
+    if (source === 'STANDBY' || source === null) {
+      teleSource.textContent = 'STANDBY';
+    } else if (source === 'FALLBACK_CACHE' || source === 'LOCAL PNG CACHE') {
+      teleSource.textContent = 'LOCAL PNG CACHE';
+      teleSource.classList.add('is-cache');
+    } else {
+      teleSource.textContent = 'HTTPS PROXY';
+      teleSource.classList.add('is-live');
+    }
+  }
+
+  if (prefetched !== undefined && teleBuffer) {
+    teleBuffer.classList.remove('is-hit', 'is-direct');
+    if (prefetched === null || prefetched === '--') {
+      teleBuffer.textContent = '--';
+    } else if (prefetched === true) {
+      teleBuffer.textContent = 'PRE-FETCH HIT';
+      teleBuffer.classList.add('is-hit');
+    } else {
+      teleBuffer.textContent = 'DIRECT FETCH';
+      teleBuffer.classList.add('is-direct');
+    }
+  }
+
+  if (rttMs !== undefined && teleRtt) {
+    if (rttMs === null || rttMs === '--' || Number.isNaN(Number(rttMs))) {
+      teleRtt.textContent = '-- ms';
+    } else {
+      teleRtt.textContent = `${Math.max(0, Math.round(Number(rttMs)))} ms`;
+    }
+  }
+
+  if (sessionState !== undefined && teleSession) {
+    const isVerified =
+      sessionState === true || sessionState === 'SID VERIFIED' || sessionState === 'AUTHENTICATED';
+    teleSession.textContent = isVerified ? 'SID VERIFIED' : 'GUEST';
+    teleSession.classList.toggle('is-verified', isVerified);
   }
 }
 

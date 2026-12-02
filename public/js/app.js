@@ -25,6 +25,7 @@ const on = (el, evt, fn) => el && el.addEventListener(evt, fn);
 let lastApiSource = null;
 let activeLeaderboardDifficulty = 45;
 let leaderboardsByDifficulty = null;
+let currentRound = 0;
 
 const notifyApiModeToast = (isOffline) => {
   lastApiSource = isOffline ? 'FALLBACK_CACHE' : 'LIVE_MARCCONRAD';
@@ -61,8 +62,14 @@ async function checkExistingSession() {
   try {
     const res = await api.checkSession();
     if (res.loggedIn) emitEvent('auth-success', { username: res.username, reconnected: true });
-    else ui.switchView('login');
-  } catch { ui.switchView('login'); }
+    else {
+      ui.switchView('login');
+      ui.updateTelemetry({ source: 'STANDBY', prefetched: null, rttMs: null, sessionState: 'GUEST' });
+    }
+  } catch {
+    ui.switchView('login');
+    ui.updateTelemetry({ source: 'STANDBY', prefetched: null, rttMs: null, sessionState: 'GUEST' });
+  }
 }
 
 function stopActiveRound() {
@@ -71,6 +78,7 @@ function stopActiveRound() {
   ui.timerDisplay?.classList.remove('panic-pulse');
   ui.clearFeedbackBanner();
   ui.clearKeypadHighlights();
+  ui.updateTelemetry({ source: 'STANDBY', prefetched: null });
 }
 
 function toggleOutageMode(onlyIfInGame = false) {
@@ -125,9 +133,16 @@ async function loadPuzzle() {
   ui.setFeedbackBanner(outage ? 'SIMULATING OUTAGE: ENGAGING BACKUP CACHE...' : 'FETCHING PUZZLE FROM FAST BUFFER...', 'info', false);
 
   try {
+    const t0 = performance.now();
     const data = await api.fetchPuzzle(outage);
+    const rttMs = Math.round(performance.now() - t0);
     if (data.nextQuestionHint) new Image().src = data.nextQuestionHint;
-    emitEvent('puzzle-loaded', { imageUrl: data.question, source: data.source || 'LIVE_MARCCONRAD', prefetched: data.prefetched });
+    emitEvent('puzzle-loaded', {
+      imageUrl: data.question,
+      source: data.source || 'LIVE_MARCCONRAD',
+      prefetched: Boolean(data.prefetched),
+      rttMs
+    });
   } catch (err) {
     ui.setPuzzleLoading(false);
     if (!err?.isAuthExpired) ui.setFeedbackBanner('ERROR LOADING PUZZLE', 'miss', true);
@@ -141,6 +156,11 @@ function handleCorrectGuess(detail) {
   const streak = gameState.setStreak(detail.streak ?? gameState.getStreak() + 1);
   const newScore = gameState.setScore(detail.totalScore ?? gameState.getScore());
   const pointsEarned = detail.pointsEarned ?? 100;
+  const streakBonus = streak > 1 ? (streak - 1) * 50 : 0;
+  const timeBonus = Math.max(0, pointsEarned - 100 - streakBonus);
+  const mathBreakdown = pointsEarned >= 100 + streakBonus
+    ? (streakBonus > 0 ? `100 BASE + ${timeBonus} TIME + ${streakBonus} STREAK` : `100 BASE + ${timeBonus} TIME`)
+    : '100 BASE + TIME/STREAK BONUS';
   ui.updateStreakDisplay(streak);
   ui.updateScoreDisplay(newScore);
   ui.triggerScreenHeal(settings.isVfxEnabled());
@@ -153,7 +173,7 @@ function handleCorrectGuess(detail) {
 
   let isFirstTick = true;
   gameState.scheduleAutoAdvance(() => loadPuzzle(), 1500, (sec) => {
-    ui.setFeedbackBanner(`CLEAR! ${bonus} · NEXT IN ${sec}S`, 'hit', isFirstTick);
+    ui.setFeedbackBanner(`HIT! +${pointsEarned} PTS (${mathBreakdown}) · NEXT IN ${sec}S`, 'hit', isFirstTick);
     isFirstTick = false;
   });
 }
@@ -221,18 +241,21 @@ onEvent('timer-expired', () => {
 onEvent('auth-success', (e) => {
   ui.switchView('dashboard');
   refreshLeaderboard();
+  ui.updateTelemetry({ source: 'STANDBY', prefetched: null, rttMs: null, sessionState: 'SID VERIFIED' });
   if (ui.dashUserSpan) ui.dashUserSpan.textContent = e.detail.username;
   if (ui.currentUserSpan) ui.currentUserSpan.textContent = e.detail.username;
   if (ui.authMessage) ui.authMessage.textContent = '';
 });
 
-function resetToLoginView() { stopActiveRound(); leaderboardsByDifficulty = null; ui.resetStageToLogin(); gameState.resetStreak(); ui.updateStreakDisplay(0); }
+function resetToLoginView() { stopActiveRound(); currentRound = 0; leaderboardsByDifficulty = null; ui.resetStageToLogin(); gameState.resetStreak(); ui.updateStreakDisplay(0); }
 
 onEvent('auth-logout', resetToLoginView);
 onEvent('auth-expired', () => { resetToLoginView(); ui.showToast('SESSION EXPIRED — PLEASE LOG IN AGAIN', 'warning'); });
 
 onEvent('puzzle-loaded', (e) => {
   gameState.clearAutoAdvance();
+  currentRound += 1;
+  ui.updateRoundBadge(currentRound);
   if (ui.puzzleImg) {
     ui.puzzleImg.onload = ui.puzzleImg.onerror = () => { ui.setPuzzleLoading(false); ui.puzzleImg.classList.remove('hidden'); };
     ui.puzzleImg.src = e.detail.imageUrl;
@@ -250,11 +273,19 @@ onEvent('puzzle-loaded', (e) => {
   else if (source !== 'FALLBACK_CACHE' && lastApiSource === 'FALLBACK_CACHE') notifyApiModeToast(false);
   else lastApiSource = source;
   ui.updateApiStatusPill(source, settings.isSimulateOutage());
+  ui.updateTelemetry({
+    source,
+    prefetched: Boolean(e.detail.prefetched),
+    rttMs: e.detail.rttMs,
+    sessionState: 'SID VERIFIED'
+  });
 });
 
 onEvent('guess-evaluated', (e) => (e.detail.correct ? handleCorrectGuess : handleIncorrectGuess)(e.detail));
 
 onEvent('game-start', () => {
+  currentRound = 0;
+  ui.updateRoundBadge(1);
   gameState.resetRunState(settings.getTimerDifficulty());
   ui.updateLivesDisplay(gameState.getLives()); ui.updateScoreDisplay(gameState.getScore()); ui.updateStreakDisplay(gameState.getStreak());
   ui.timerDisplay?.classList.remove('panic-pulse');
@@ -302,7 +333,7 @@ on(ui.settingApiToggle, 'click', () => toggleOutageMode(true));
 on(ui.settingsSaveBtn, 'click', () => { settings.saveSettingsToStorage(); ui.hideSettingsModal(); audio.playArcadeSound('coin'); });
 
 on(ui.modalRetryBtn, 'click', () => { audio.playArcadeSound('coin'); ui.hideGameOverModal(); startArcadeRun('ARCADE_RETRY'); });
-on(ui.modalMenuBtn, 'click', () => { audio.playArcadeSound('click'); ui.hideGameOverModal(); ui.switchView('dashboard'); refreshLeaderboard(); });
+on(ui.modalMenuBtn, 'click', () => { audio.playArcadeSound('click'); ui.hideGameOverModal(); ui.updateTelemetry({ source: 'STANDBY', prefetched: null }); ui.switchView('dashboard'); refreshLeaderboard(); });
 
 ui.keypadButtons?.forEach((btn) => on(btn, 'click', () => {
   if (ui.submitGuessBtn.disabled || gameState.isSubmittingGuess()) return;
@@ -358,8 +389,11 @@ on(ui.submitGuessBtn, 'click', async () => {
   gameState.setIsSubmitting(true);
   ui.setGuessControlsDisabled(true);
   try {
+    const t0 = performance.now();
     const res = await api.checkAnswer(guess);
-    emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res, correctAnswer: res.correctAnswer });
+    const rttMs = Math.round(performance.now() - t0);
+    ui.updateTelemetry({ rttMs });
+    emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res, correctAnswer: res.correctAnswer, rttMs });
   } catch (err) {
     console.error('Answer check error:', err);
     if (err?.data?.gameOver || err?.data?.expired) {

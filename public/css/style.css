@@ -1166,6 +1166,28 @@ input[type="password"]:focus {
   z-index: 2;
 }
 
+.puzzle-round-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 6;
+  background: rgba(12, 16, 32, 0.94);
+  color: var(--marquee-gold);
+  border: 2px solid var(--marquee-gold);
+  box-shadow: 2px 2px 0px var(--shadow-pixel);
+  padding: 4px 8px;
+  font-family: var(--font-arcade);
+  font-size: clamp(0.55rem, 0.9vw, 0.72rem);
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+
+@media (max-width: 1020px) {
+  .puzzle-monitor-glass {
+    padding-top: 40px;
+  }
+}
+
 .puzzle-loading-state {
   position: absolute;
   inset: 0;
@@ -1578,8 +1600,77 @@ input[type="password"]:focus {
 }
 
 /* ==================================================== */
-/* ENGRAVED METAL CONTROL DECK FOOTER & TOASTS          */
+/* LIVE TECHNICAL TELEMETRY BEZEL & CONTROL LEGEND      */
 /* ==================================================== */
+.tech-telemetry-bar {
+  margin-top: 8px;
+  padding: 8px 16px;
+  background: #0f121b;
+  border: 2px solid #2b3558;
+  outline: 2px solid var(--shadow-pixel);
+  box-shadow:
+    inset 0 2px 0 #3e4d7a,
+    4px 4px 0px var(--shadow-pixel);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 16px;
+  align-items: center;
+  font-family: var(--font-dos);
+  font-size: clamp(1rem, 1.45vw, 1.25rem);
+  letter-spacing: 0.6px;
+}
+
+.tele-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tele-key {
+  color: var(--phosphor-muted);
+}
+
+.tele-val {
+  color: var(--phosphor-cream);
+  padding: 1px 6px;
+  background: rgba(19, 24, 46, 0.9);
+  border: 1px solid #2b3558;
+}
+
+.tele-val.is-live,
+.tele-val.is-hit,
+.tele-val.is-verified {
+  color: var(--emerald);
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.tele-val.is-cache {
+  color: var(--marquee-gold);
+  border-color: rgba(245, 183, 0, 0.6);
+  background: rgba(245, 183, 0, 0.12);
+}
+
+.tele-val.is-direct {
+  color: var(--teal);
+  border-color: rgba(46, 196, 182, 0.55);
+}
+
+@media (max-width: 820px) {
+  .tech-telemetry-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .tech-telemetry-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
 .cabinet-controls-legend {
   margin-top: 8px;
   padding: 8px 16px;
@@ -1679,8 +1770,8 @@ input[type="password"]:focus {
   }
 
   .cabinet-chassis {
-    margin: 4px auto;
-    padding: 10px 16px 8px 16px;
+    margin: 8px auto;
+    padding: 8px 16px 8px 16px;
   }
 
   .cabinet-speaker-strip {
@@ -1757,6 +1848,12 @@ input[type="password"]:focus {
   .deck-btn {
     min-height: 44px;
     padding: 8px 10px;
+  }
+
+  .tech-telemetry-bar {
+    margin-top: 6px;
+    padding: 4px 12px;
+    font-size: 1rem;
   }
 
   .cabinet-controls-legend {
