@@ -35,6 +35,7 @@ export const dashUserSpan = document.getElementById('dash-user');
 export const homeDifficultyBtns = document.querySelectorAll('.diff-pill-btn');
 export const startGameBtn = document.getElementById('start-game-btn');
 export const dashLogoutBtn = document.getElementById('dash-logout-btn');
+export const leaderboardTabBtns = document.querySelectorAll('.lb-tab-btn');
 export const leaderboardList = document.getElementById('leaderboard-list');
 
 // Cache gameplay HUD elements
@@ -266,11 +267,27 @@ export function setPuzzleLoading(isLoading) {
 }
 
 /**
- * Renders the top 5 scores into the leaderboard container and marquee
- * @param {Array<{ username: string, high_score?: number, best_score?: number }>} leaderboard
+ * Updates active styling and ARIA selection state across dashboard leaderboard tabs
+ * @param {number|string} difficulty
  */
-export function renderLeaderboard(leaderboard) {
+export function setActiveLeaderboardTab(difficulty) {
+  if (!leaderboardTabBtns || leaderboardTabBtns.length === 0) return;
+  leaderboardTabBtns.forEach((btn) => {
+    const isActive = Number(btn.dataset.lbDifficulty) === Number(difficulty);
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+  });
+}
+
+/**
+ * Renders the top 5 scores for the selected difficulty tier into the leaderboard and marquee
+ * @param {Array<{ username: string, high_score?: number, best_score?: number }>} leaderboard
+ * @param {number} [difficulty=45]
+ */
+export function renderLeaderboard(leaderboard, difficulty = 45) {
   if (!leaderboardList) return;
+
+  setActiveLeaderboardTab(difficulty);
 
   // Clear existing nodes safely without HTML parsing
   leaderboardList.replaceChildren();
@@ -305,12 +322,17 @@ export function renderLeaderboard(leaderboard) {
       leaderboardList.appendChild(row);
     });
   } else {
+    if (marqueeHigh) {
+      marqueeHigh.textContent = '0000';
+    }
+    const tierLabels = { 60: 'EASY (60S)', 45: 'NORMAL (45S)', 20: 'HARD (20S)' };
+    const tierLabel = tierLabels[Number(difficulty)] || 'NORMAL (45S)';
     const emptyMsg = document.createElement('div');
     emptyMsg.style.textAlign = 'center';
     emptyMsg.style.color = '#64748b';
     emptyMsg.style.fontSize = '0.65rem';
     emptyMsg.style.padding = '14px';
-    emptyMsg.textContent = 'NO HIGH SCORES RECORDED YET — PLAY TO CLAIM #1!';
+    emptyMsg.textContent = `NO ${tierLabel} HIGH SCORES YET — CLAIM #1!`;
     leaderboardList.appendChild(emptyMsg);
   }
 }

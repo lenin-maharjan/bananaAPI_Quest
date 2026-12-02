@@ -3,7 +3,7 @@
 **Author:** Lenin Maharjan  
 **Student ID:** 2425736  
 **Module:** CIS046-3 Software for Enterprise  
-**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.4.0+`)  
+**Repository Standard:** First-Class (70%+) Enterprise Architecture (`v1.6.0`)  
 
 ---
 
@@ -20,7 +20,7 @@
 
 ## 🎨 UI/UX & Accessibility Polish (`v1.4.0+`)
 
-- **One-Click Home Difficulty Selector**: Tactile `EASY · 60S`, `NORMAL · 45S`, and `HARD · 20S` buttons directly inside `#dashboard-section` in strict two-way sync with the Settings DIP Switch `<select>` and `localStorage`.
+- **One-Click Home Difficulty Selector & Scoped Top 5 Leaderboards (`v1.6.0`)**: Tactile `EASY · 60S`, `NORMAL · 45S`, and `HARD · 20S` buttons inside `#dashboard-section` stay synced with the Settings `<select>` and switch the per-tier Hall of Fame tabs (`#leaderboard-tabs`), backed by non-destructive SQLite schema migration (`difficulty` column).
 - **Visual Timer Progress Bar & Zero-CLS Puzzle Frame**: Color-shifting countdown drain bar (`#timer-bar-fill`: green -> yellow -> pulsing red) above a fixed `min-height: 220px` monitor frame with `DECODING PUZZLE...` state.
 - **Single-Screen Fit & Controls Legend**: `@media (max-height: 820px)` rules plus footer `[0-9] INSTANT GUESS • [F] TOGGLE API FAILOVER • [ESC] CLOSE MODAL`.
 - **Graceful HTTP 401 Session Expiry & Reduced Motion**: Protected fetches emit `auth-expired` to return safely to Login with an arcade toast, while `@media (prefers-reduced-motion: reduce)` and `aria-live` / `aria-label` tags support assistive preferences.
@@ -151,7 +151,7 @@ All features and audits follow Git Flow branching, Conventional Commits, and non
 | `v1.2.0` | Theme 3 true offline interoperability (12 localized PNG fallback puzzles, CSS monospace fallbacks) |
 | `v1.3.0` | Theme 2 isolated `EventTarget` Pub/Sub bus (`eventBus.js`), opt-in `?debug=true` telemetry, arcade toast UX & release packaging |
 | `v1.4.0` | UI polish: visual timer drain bar, anti-CLS puzzle frame, HTTP `401` expiry recovery & ARIA / reduced-motion accessibility |
-| `main` (`HEAD`) | Home-panel tactile difficulty selector (`7340dcf`) + server-side lives/timeout guards, pool resilience & navigation race fixes |
+| `v1.6.0` | Home difficulty pills (`7340dcf`), lifecycle security/failover fixes (`0e44f0d`) & separate Easy/Normal/Hard SQLite leaderboards |
 
 ---
 
