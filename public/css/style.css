@@ -553,6 +553,46 @@ input[type="password"]:focus {
   letter-spacing: 0.5px;
 }
 
+#message-box.msg-hit {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: #22c55e;
+  color: #bbf7d0;
+  outline: 2px solid var(--shadow-pixel);
+}
+
+#message-box.msg-miss {
+  background: rgba(230, 57, 70, 0.2);
+  border-color: #e63946;
+  color: #ffe4e6;
+  outline: 2px solid var(--shadow-pixel);
+}
+
+#message-box.msg-info {
+  background: rgba(245, 183, 0, 0.12);
+  border-color: #f5b700;
+  color: var(--phosphor-cream);
+  outline: 2px solid var(--shadow-pixel);
+}
+
+#message-box.banner-pop {
+  animation: bannerPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bannerPop {
+  0% {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 3px #f4f1de, 4px 4px 0px var(--shadow-pixel);
+  }
+  55% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 2px currentColor, 5px 5px 0px var(--shadow-pixel);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 4px 4px 0px var(--shadow-pixel);
+  }
+}
+
 #auth-message {
   margin-top: 12px;
   margin-bottom: 0;
@@ -1141,6 +1181,39 @@ input[type="password"]:focus {
   border-bottom-color: #b87d00;
 }
 
+.arcade-keypad .keypad-btn.key-wrong,
+.arcade-keypad .keypad-btn.key-wrong:hover,
+.arcade-keypad .keypad-btn.key-wrong:focus-visible {
+  background: var(--crimson);
+  color: var(--phosphor-cream);
+  border-color: var(--shadow-pixel);
+  border-bottom-color: var(--crimson-bevel);
+  outline: 3px solid #fca5a5;
+  transform: translateY(2px);
+}
+
+.arcade-keypad .keypad-btn.key-correct,
+.arcade-keypad .keypad-btn.key-correct:hover,
+.arcade-keypad .keypad-btn.key-correct:focus-visible {
+  background: var(--emerald);
+  color: #070912;
+  border-color: var(--shadow-pixel);
+  border-bottom-color: var(--emerald-bevel);
+  outline: 3px solid #bbf7d0;
+  animation: keyCorrectPulse 0.45s steps(2) 3;
+}
+
+@keyframes keyCorrectPulse {
+  0%, 100% {
+    background: var(--emerald);
+    outline-color: #bbf7d0;
+  }
+  50% {
+    background: #86efac;
+    outline-color: #f4f1de;
+  }
+}
+
 /* Clean 2-Button Utility Control Row (SKIP PUZZLE + <- LOBBY) */
 .control-deck-bar {
   display: grid;
@@ -1643,7 +1716,9 @@ input[type="password"]:focus {
   .streak-badge.streak-fire,
   .timer-bar-red,
   .arcade-toast,
-  .floating-points {
+  .floating-points,
+  #message-box.banner-pop,
+  .arcade-keypad .keypad-btn.key-correct {
     animation: none !important;
     transition: none !important;
   }

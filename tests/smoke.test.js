@@ -478,6 +478,7 @@ async function runSmokeTests() {
         assert.strictEqual(wrongRes.status, 200);
         const wrongData = await wrongRes.json();
         assert.strictEqual(wrongData.correct, false);
+        assert.strictEqual(wrongData.correctAnswer, bankItem.solution, 'Incorrect response must expose correctAnswer after clearing session solution');
         assert.strictEqual(wrongData.livesLeft, 3 - attempt);
       }
 

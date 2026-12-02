@@ -97,10 +97,88 @@ export function switchView(targetView) {
   }
 }
 
+const BANNER_VARIANTS = ['hit', 'miss', 'info'];
+let keypadHighlightTimeout = null;
+
+export function clearFeedbackBanner() {
+  if (!messageBox) return;
+  messageBox.classList.remove('msg-hit', 'msg-miss', 'msg-info', 'banner-pop');
+  messageBox.style.color = '';
+  messageBox.textContent = '';
+}
+
+/**
+ * Updates `#message-box` with semantic variant styling and optional 16-bit entrance pop.
+ * @param {string} text
+ * @param {'hit'|'miss'|'info'} [variant='info']
+ * @param {boolean} [animate=true]
+ */
+export function setFeedbackBanner(text, variant = 'info', animate = true) {
+  if (!messageBox) return;
+  const nextText = text ?? '';
+  if (!nextText) {
+    clearFeedbackBanner();
+    return;
+  }
+
+  const safeVariant = BANNER_VARIANTS.includes(variant) ? variant : 'info';
+  messageBox.style.color = '';
+  messageBox.classList.remove('msg-hit', 'msg-miss', 'msg-info');
+  messageBox.classList.add(`msg-${safeVariant}`);
+  messageBox.textContent = nextText;
+
+  if (animate) {
+    messageBox.classList.remove('banner-pop');
+    void messageBox.offsetWidth; // Force reflow so arrival triggers @keyframes bannerPop
+    messageBox.classList.add('banner-pop');
+  }
+}
+
 export function setGameMessage(text, color = 'var(--arcade-cyan)') {
   if (!messageBox) return;
-  messageBox.style.color = color;
-  messageBox.textContent = text;
+  if (!text) {
+    clearFeedbackBanner();
+    return;
+  }
+  const variant = color === 'var(--arcade-green)' ? 'hit' : color === 'var(--arcade-red)' ? 'miss' : 'info';
+  setFeedbackBanner(text, variant, true);
+  if (color && variant === 'info') messageBox.style.color = color;
+}
+
+export function clearKeypadHighlights() {
+  if (keypadHighlightTimeout) {
+    clearTimeout(keypadHighlightTimeout);
+    keypadHighlightTimeout = null;
+  }
+  keypadButtons?.forEach((btn) => btn.classList.remove('key-wrong', 'key-correct'));
+}
+
+/**
+ * Briefly highlights the guessed wrong keycap and/or the correct keycap on the 0-9 deck.
+ * @param {number|string|null|undefined} guess
+ * @param {number|string|null|undefined} correctAnswer
+ * @param {number} [durationMs=1400]
+ */
+export function highlightKeypadResult(guess, correctAnswer, durationMs = 1400) {
+  clearKeypadHighlights();
+  const hasGuess = guess !== undefined && guess !== null && guess !== '';
+  const hasAnswer = correctAnswer !== undefined && correctAnswer !== null && correctAnswer !== '';
+
+  if (hasGuess && (!hasAnswer || String(guess) !== String(correctAnswer))) {
+    const wrongBtn = document.querySelector(`.keypad-btn[data-val="${String(guess)}"]`);
+    wrongBtn?.classList.add('key-wrong');
+  }
+  if (hasAnswer) {
+    const rightBtn = document.querySelector(`.keypad-btn[data-val="${String(correctAnswer)}"]`);
+    rightBtn?.classList.add('key-correct');
+  }
+
+  if (hasGuess || hasAnswer) {
+    keypadHighlightTimeout = setTimeout(() => {
+      keypadHighlightTimeout = null;
+      keypadButtons?.forEach((btn) => btn.classList.remove('key-wrong', 'key-correct'));
+    }, durationMs);
+  }
 }
 
 export function setAuthFeedback(text, color = 'var(--arcade-red)') {
@@ -223,7 +301,8 @@ export function resetStageToLogin() {
   switchView('login');
   puzzleImg?.classList.add('hidden');
   guessContainer?.classList.add('hidden');
-  if (messageBox) messageBox.textContent = '';
+  clearFeedbackBanner();
+  clearKeypadHighlights();
   timerDisplay?.classList.remove('panic-pulse');
 }
 

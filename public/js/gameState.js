@@ -22,6 +22,7 @@ let timeLeft = 45;
 // Timer and concurrency locks
 let timerInterval = null;
 let autoAdvanceTimeout = null;
+let autoAdvanceTickInterval = null;
 let isLoadingPuzzle = false;
 let isSubmitting = false;
 
@@ -114,14 +115,31 @@ export function stopTimerInterval() {
 export const isTimerActive = () => timerInterval !== null;
 
 /**
- * Schedules a non-blocking round advancement delay, cancelling any pending timeout first.
+ * Schedules a non-blocking round advancement delay with optional 1-second countdown ticks,
+ * cancelling any pending timeout/interval first.
  * @param {Function} callback
  * @param {number} delayMs
+ * @param {((seconds: number) => void)|null} [onTick=null]
  */
-export function scheduleAutoAdvance(callback, delayMs) {
+export function scheduleAutoAdvance(callback, delayMs, onTick = null) {
   clearAutoAdvance();
+
+  if (typeof onTick === 'function') {
+    let remainingSec = Math.max(1, Math.ceil(delayMs / 1000));
+    onTick(remainingSec);
+    autoAdvanceTickInterval = setInterval(() => {
+      remainingSec -= 1;
+      if (remainingSec > 0) {
+        onTick(remainingSec);
+      } else if (autoAdvanceTickInterval) {
+        clearInterval(autoAdvanceTickInterval);
+        autoAdvanceTickInterval = null;
+      }
+    }, 1000);
+  }
+
   autoAdvanceTimeout = setTimeout(() => {
-    autoAdvanceTimeout = null;
+    clearAutoAdvance();
     if (typeof callback === 'function') {
       callback();
     }
@@ -129,12 +147,16 @@ export function scheduleAutoAdvance(callback, delayMs) {
 }
 
 /**
- * Cancels any active round advancement timeout.
+ * Cancels any active round advancement timeout and countdown tick interval.
  */
 export function clearAutoAdvance() {
   if (autoAdvanceTimeout) {
     clearTimeout(autoAdvanceTimeout);
     autoAdvanceTimeout = null;
+  }
+  if (autoAdvanceTickInterval) {
+    clearInterval(autoAdvanceTickInterval);
+    autoAdvanceTickInterval = null;
   }
 }
 

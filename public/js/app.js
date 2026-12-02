@@ -65,7 +65,13 @@ async function checkExistingSession() {
   } catch { ui.switchView('login'); }
 }
 
-function stopActiveRound() { gameState.clearAutoAdvance(); gameState.stopTimerInterval(); ui.timerDisplay?.classList.remove('panic-pulse'); }
+function stopActiveRound() {
+  gameState.clearAutoAdvance();
+  gameState.stopTimerInterval();
+  ui.timerDisplay?.classList.remove('panic-pulse');
+  ui.clearFeedbackBanner();
+  ui.clearKeypadHighlights();
+}
 
 function toggleOutageMode(onlyIfInGame = false) {
   gameState.clearAutoAdvance();
@@ -116,7 +122,7 @@ async function loadPuzzle() {
   gameState.setIsLoading(true);
   ui.setPuzzleLoading(true);
   const outage = settings.isSimulateOutage();
-  ui.setGameMessage(outage ? 'SIMULATING OUTAGE: ENGAGING BACKUP CACHE...' : 'FETCHING PUZZLE FROM FAST BUFFER...', 'var(--arcade-cyan)');
+  ui.setFeedbackBanner(outage ? 'SIMULATING OUTAGE: ENGAGING BACKUP CACHE...' : 'FETCHING PUZZLE FROM FAST BUFFER...', 'info', false);
 
   try {
     const data = await api.fetchPuzzle(outage);
@@ -124,7 +130,7 @@ async function loadPuzzle() {
     emitEvent('puzzle-loaded', { imageUrl: data.question, source: data.source || 'LIVE_MARCCONRAD', prefetched: data.prefetched });
   } catch (err) {
     ui.setPuzzleLoading(false);
-    if (!err?.isAuthExpired) ui.setGameMessage('ERROR LOADING PUZZLE', 'var(--arcade-red)');
+    if (!err?.isAuthExpired) ui.setFeedbackBanner('ERROR LOADING PUZZLE', 'miss', true);
   } finally { gameState.setIsLoading(false); }
 }
 
@@ -138,13 +144,18 @@ function handleCorrectGuess(detail) {
   ui.updateStreakDisplay(streak);
   ui.updateScoreDisplay(newScore);
   ui.triggerScreenHeal(settings.isVfxEnabled());
+  ui.highlightKeypadResult(null, detail.guess, 900);
   const bonus = streak > 1 ? `+${pointsEarned} PTS (${streak}X COMBO!)` : `+${pointsEarned} PTS!`;
   ui.showFloatingPoints(bonus);
   if (streak >= 2) audio.playArcadeSound('streak');
   emitEvent('streak-updated', { streak, totalScore: newScore });
   ui.setGuessControlsDisabled(true);
-  ui.setGameMessage(`CLEAR! ${detail.message} ${bonus} NEXT IN 1.5S`, 'var(--arcade-green)');
-  gameState.scheduleAutoAdvance(() => loadPuzzle(), 1500);
+
+  let isFirstTick = true;
+  gameState.scheduleAutoAdvance(() => loadPuzzle(), 1500, (sec) => {
+    ui.setFeedbackBanner(`CLEAR! ${bonus} · NEXT IN ${sec}S`, 'hit', isFirstTick);
+    isFirstTick = false;
+  });
 }
 
 function handleIncorrectGuess(detail) {
@@ -152,6 +163,7 @@ function handleIncorrectGuess(detail) {
   gameState.resetStreak();
   ui.updateStreakDisplay(0);
   ui.triggerScreenShake(settings.isVfxEnabled());
+  ui.highlightKeypadResult(detail.guess, detail.correctAnswer, 1400);
   emitEvent('streak-updated', { streak: 0, reset: true });
   const livesLeft = gameState.setLives(detail.livesLeft ?? Math.max(0, gameState.getLives() - 1));
   if (detail.totalScore !== undefined) ui.updateScoreDisplay(gameState.setScore(detail.totalScore));
@@ -159,12 +171,30 @@ function handleIncorrectGuess(detail) {
   gameState.stopTimerInterval();
   ui.timerDisplay?.classList.remove('panic-pulse');
   ui.setGuessControlsDisabled(true);
+
+  const hasAnswer = detail.correctAnswer !== undefined && detail.correctAnswer !== null;
+  const correctAns = hasAnswer ? detail.correctAnswer : '?';
+  const lifeWord = livesLeft === 1 ? 'LIFE' : 'LIVES';
+
   if (livesLeft > 0) {
-    ui.setGameMessage(`MISS! ${detail.message} (${livesLeft} LIVES) - NEXT IN 3S`, 'var(--arcade-red)');
-    gameState.scheduleAutoAdvance(() => loadPuzzle(), 3000);
+    let isFirstTick = true;
+    gameState.scheduleAutoAdvance(() => loadPuzzle(), 3000, (sec) => {
+      ui.setFeedbackBanner(
+        `MISS! ANSWER WAS ${correctAns} (${livesLeft} ${lifeWord} LEFT) · NEXT IN ${sec}S`,
+        'miss',
+        isFirstTick
+      );
+      isFirstTick = false;
+    });
   } else {
     gameState.clearAutoAdvance();
-    ui.setGameMessage('GAME OVER! ZERO LIVES REMAINING.', 'var(--arcade-red)');
+    ui.setFeedbackBanner(
+      hasAnswer
+        ? `GAME OVER! ANSWER WAS ${correctAns} · ZERO LIVES REMAINING.`
+        : 'GAME OVER! ZERO LIVES REMAINING.',
+      'miss',
+      true
+    );
     emitEvent('game-over', { reason: 'OUT_OF_LIVES', finalScore: gameState.getScore(), timestamp: Date.now() });
   }
 }
@@ -209,7 +239,9 @@ onEvent('puzzle-loaded', (e) => {
   }
   ui.guessContainer?.classList.remove('hidden');
   ui.submitGuessBtn.disabled = ui.guessInput.disabled = false;
-  ui.guessInput.value = ui.messageBox.textContent = '';
+  ui.guessInput.value = '';
+  ui.clearFeedbackBanner();
+  ui.clearKeypadHighlights();
   ui.guessInput.focus();
   ui.timerDisplay?.classList.remove('panic-pulse');
   startRoundTimer();
@@ -322,12 +354,12 @@ on(ui.fetchPuzzleBtn, 'click', () => { gameState.clearAutoAdvance(); audio.playA
 on(ui.submitGuessBtn, 'click', async () => {
   if (gameState.isSubmittingGuess() || ui.submitGuessBtn.disabled) return;
   const guess = ui.guessInput.value.trim();
-  if (!guess) return ui.setGameMessage('PLEASE ENTER OR CLICK A DIGIT 0-9', 'var(--arcade-yellow)');
+  if (!guess) return ui.setFeedbackBanner('PLEASE ENTER OR CLICK A DIGIT 0-9', 'info', true);
   gameState.setIsSubmitting(true);
   ui.setGuessControlsDisabled(true);
   try {
     const res = await api.checkAnswer(guess);
-    emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res });
+    emitEvent('guess-evaluated', { guess: parseInt(guess, 10), ...res, correctAnswer: res.correctAnswer });
   } catch (err) {
     console.error('Answer check error:', err);
     if (err?.data?.gameOver || err?.data?.expired) {
