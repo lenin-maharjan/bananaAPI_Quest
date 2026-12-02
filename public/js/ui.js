@@ -504,8 +504,9 @@ export function renderLeaderboard(leaderboard, difficulty = 45) {
       marqueeHigh.textContent = String(topScore).padStart(6, '0');
     }
 
+    const RANK_LABELS = ['1ST', '2ND', '3RD', '4TH', '5TH'];
     leaderboard.forEach((entry, index) => {
-      const rankBadge = `#${index + 1}`;
+      const rankBadge = RANK_LABELS[index] || `${index + 1}TH`;
       const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : 'rank-default';
       const score = entry.high_score || entry.best_score || 0;
 
