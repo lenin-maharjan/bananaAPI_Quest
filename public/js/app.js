@@ -386,15 +386,39 @@ on(ui.guessInput, 'input', (e) => {
 });
 on(ui.guessInput, 'keydown', (e) => e.key === 'Enter' && !ui.submitGuessBtn.disabled && !gameState.isSubmittingGuess() && (e.preventDefault(), ui.submitGuessBtn.click()));
 on(ui.togglePasswordBtn, 'click', () => { audio.playArcadeSound('click'); ui.togglePasswordVisibility(); });
+on(ui.modeLoginTab, 'click', () => { audio.playArcadeSound('click'); ui.setAuthMode('login'); });
+on(ui.modeRegisterTab, 'click', () => { audio.playArcadeSound('click'); ui.setAuthMode('register'); ui.usernameInput?.focus(); });
 on(ui.usernameInput, 'keydown', (e) => e.key === 'Enter' && (e.preventDefault(), ui.passwordInput?.focus()));
-on(ui.passwordInput, 'keydown', (e) => e.key === 'Enter' && (e.preventDefault(), ui.loginBtn?.click()));
+on(ui.passwordInput, 'keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (ui.confirmPasscodeGroup && !ui.confirmPasscodeGroup.classList.contains('hidden')) {
+    ui.confirmPasswordInput?.focus();
+  } else {
+    ui.loginBtn?.click();
+  }
+});
+on(ui.confirmPasswordInput, 'keydown', (e) => e.key === 'Enter' && (e.preventDefault(), ui.registerBtn?.click()));
 async function submitAuth(isLogin) {
   const [u, p] = [ui.usernameInput.value.trim(), ui.passwordInput.value];
   if (!u || !p) return ui.setAuthFeedback('ENTER USERNAME & PASSWORD!');
+  if (!isLogin) {
+    const confirmPass = ui.confirmPasswordInput ? ui.confirmPasswordInput.value : '';
+    if (confirmPass !== p) {
+      return ui.setAuthFeedback('PASSCODES DO NOT MATCH!');
+    }
+  }
   try {
     const data = isLogin ? await api.login(u, p) : await api.register(u, p);
     ui.setAuthFeedback(data.message || (data.success ? (isLogin ? '' : 'REGISTERED') : 'FAILED'), data.success ? 'var(--arcade-green)' : 'var(--arcade-red)');
-    if (data.success) emitEvent(isLogin ? 'auth-success' : 'auth-register', { username: u, ...data });
+    if (data.success) {
+      if (!isLogin) {
+        const msg = data.message || 'REGISTRATION SUCCESSFUL! YOU MAY NOW LOG IN.';
+        ui.setAuthMode('login');
+        ui.setAuthFeedback(msg, 'var(--arcade-green)');
+      }
+      emitEvent(isLogin ? 'auth-success' : 'auth-register', { username: u, ...data });
+    }
   } catch { ui.setAuthFeedback('NETWORK ERROR DURING AUTHENTICATION'); }
 }
 

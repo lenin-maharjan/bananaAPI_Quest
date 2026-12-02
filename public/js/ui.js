@@ -19,8 +19,12 @@ export const dashboardSection = document.getElementById('dashboard-section');
 export const gameSection = document.getElementById('game-section');
 
 // Cache authentication inputs and buttons
+export const modeLoginTab = document.getElementById('mode-login-tab');
+export const modeRegisterTab = document.getElementById('mode-register-tab');
 export const usernameInput = document.getElementById('username');
 export const passwordInput = document.getElementById('password');
+export const confirmPasscodeGroup = document.getElementById('confirm-passcode-group');
+export const confirmPasswordInput = document.getElementById('confirm-password-input');
 export const togglePasswordBtn = document.getElementById('toggle-password-btn');
 export const loginBtn = document.getElementById('login-btn');
 export const registerBtn = document.getElementById('register-btn');
@@ -195,6 +199,31 @@ export function setAuthFeedback(text, color = 'var(--arcade-red)') {
   authMessage.textContent = text;
 }
 
+/**
+ * Toggles the Title / Player Select form between Login and Register modes.
+ * @param {'login'|'register'} mode
+ */
+export function setAuthMode(mode) {
+  const isRegister = mode === 'register';
+  modeLoginTab?.classList.toggle('active', !isRegister);
+  modeRegisterTab?.classList.toggle('active', isRegister);
+  modeLoginTab?.setAttribute('aria-selected', String(!isRegister));
+  modeRegisterTab?.setAttribute('aria-selected', String(isRegister));
+
+  confirmPasscodeGroup?.classList.toggle('hidden', !isRegister);
+  loginBtn?.classList.toggle('hidden', isRegister);
+  registerBtn?.classList.toggle('hidden', !isRegister);
+
+  if (passwordInput) {
+    passwordInput.setAttribute('autocomplete', isRegister ? 'new-password' : 'current-password');
+  }
+  if (!isRegister && confirmPasswordInput) {
+    confirmPasswordInput.value = '';
+    confirmPasswordInput.type = passwordInput ? passwordInput.type : 'password';
+  }
+  setAuthFeedback('');
+}
+
 export function setGuessControlsDisabled(disabled) {
   if (submitGuessBtn) submitGuessBtn.disabled = disabled;
   if (guessInput) guessInput.disabled = disabled;
@@ -299,7 +328,9 @@ function createHeartRects(filled) {
 export function togglePasswordVisibility() {
   if (!passwordInput || !togglePasswordBtn) return;
   const isPwd = passwordInput.type === 'password';
-  passwordInput.type = isPwd ? 'text' : 'password';
+  const nextType = isPwd ? 'text' : 'password';
+  passwordInput.type = nextType;
+  if (confirmPasswordInput) confirmPasswordInput.type = nextType;
   togglePasswordBtn.replaceChildren(buildPixelSvg(isPwd ? LOCK_RECTS : EYE_RECTS, 16));
 }
 
@@ -307,6 +338,7 @@ export function resetStageToLogin() {
   hideGameOverModal();
   hideSettingsModal();
   switchView('login');
+  setAuthMode('login');
   puzzleImg?.classList.add('hidden');
   guessContainer?.classList.add('hidden');
   clearFeedbackBanner();

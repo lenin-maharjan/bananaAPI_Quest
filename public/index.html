@@ -138,6 +138,11 @@
                 <h2>PLAYER SELECT</h2>
               </div>
 
+              <div class="auth-mode-tabs" role="tablist" aria-label="Authentication Mode">
+                <button type="button" id="mode-login-tab" class="auth-mode-tab active" role="tab" aria-selected="true">1P LOGIN</button>
+                <button type="button" id="mode-register-tab" class="auth-mode-tab" role="tab" aria-selected="false">NEW PLAYER</button>
+              </div>
+
               <div class="form-group">
                 <label for="username">PLAYER HANDLE</label>
                 <input type="text" id="username" placeholder="E.G. ARCADE_ACE" autocomplete="username">
@@ -159,6 +164,11 @@
                 </div>
               </div>
 
+              <div id="confirm-passcode-group" class="form-group hidden">
+                <label for="confirm-password-input">CONFIRM PASSCODE</label>
+                <input type="password" id="confirm-password-input" placeholder="RE-ENTER PASSCODE" autocomplete="new-password">
+              </div>
+
               <div class="auth-btn-row">
                 <button id="login-btn" class="auth-primary-btn">
                   <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
@@ -169,14 +179,14 @@
                   </svg>
                   1P START
                 </button>
-                <button id="register-btn" class="auth-secondary-btn">
+                <button id="register-btn" class="auth-secondary-btn hidden">
                   <svg class="pixel-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
                     <rect x="5" y="1" width="6" height="14" fill="#070912"/>
                     <rect x="3" y="3" width="10" height="10" fill="#b87d00"/>
                     <rect x="5" y="3" width="6" height="10" fill="#f5b700"/>
                     <rect x="7" y="4" width="2" height="8" fill="#f4f1de"/>
                   </svg>
-                  NEW PLAYER
+                  CREATE ACCOUNT
                 </button>
               </div>
 

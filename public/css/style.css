@@ -445,6 +445,51 @@ select:focus-visible {
   margin: 0 auto;
 }
 
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.auth-mode-tab {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: clamp(0.75rem, 1.15vw, 0.94rem);
+  background: var(--crt-well);
+  color: var(--phosphor-muted);
+  border: 2px solid #2b3558;
+  border-bottom: 4px solid var(--shadow-pixel);
+  box-shadow:
+    inset 0 2px 0 #3e4d7a,
+    3px 3px 0px var(--shadow-pixel);
+}
+
+.auth-mode-tab:hover:not(:disabled) {
+  background: #1c2442;
+  color: var(--phosphor-cream);
+}
+
+#mode-login-tab.active {
+  background: var(--emerald);
+  color: #070912;
+  border-color: var(--shadow-pixel);
+  border-bottom-color: var(--emerald-bevel);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    3px 3px 0px var(--shadow-pixel);
+}
+
+#mode-register-tab.active {
+  background: var(--marquee-gold);
+  color: #070912;
+  border-color: var(--shadow-pixel);
+  border-bottom-color: var(--marquee-bevel);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    3px 3px 0px var(--shadow-pixel);
+}
+
 .form-group {
   margin-bottom: 16px;
 }
@@ -1872,6 +1917,7 @@ input[type="password"]:focus {
   }
 
   button,
+  .auth-mode-tab,
   .diff-pill-btn,
   .lb-tab-btn,
   .keypad-btn,
